@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Menu, Search, Upload } from 'lucide-react'
+import { LogOut, Menu, Search, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
 import { useIsWide } from '../lib/useIsWide'
 import { NAV } from './nav'
+import { logout } from '../lib/auth'
 
 /**
  * v2 app shell — light, Google Photos in feel.
@@ -210,6 +211,22 @@ export function Layout() {
             {initial}
           </Link>
         )}
+
+        {/* Sign out ends this device's session and lands on the sign-in page.
+            A full page load, not a navigation, so nothing from the signed-in
+            app lingers in memory. */}
+        <button
+          type="button"
+          aria-label="Sign out"
+          title="Sign out"
+          onClick={async () => { await logout(); window.location.assign('/auth/login?state=signed-out') }}
+          style={{
+            display: 'grid', placeItems: 'center', width: 40, height: 40, marginLeft: 2,
+            borderRadius: '50%', border: 0, background: 'transparent', color: C.muted, cursor: 'pointer',
+          }}
+        >
+          <LogOut size={19} />
+        </button>
       </header>
 
       {/* Fills whatever is left below the header. Without a minimum the row
