@@ -6,7 +6,7 @@ import { useMe } from '../contexts/MeContext'
 import { useIsWide } from '../lib/useIsWide'
 import { NAV } from './nav'
 import { logout } from '../lib/auth'
-import { pageFlag, pageFor, visiblePages } from '../lib/pages'
+import { flagsFor, visiblePages } from '../lib/pages'
 import { can } from '../lib/can'
 
 /**
@@ -87,8 +87,7 @@ export function Layout() {
     .filter(group => group.items.length > 0)
   // The gate: a page this person can't open is not shown, even by typing its
   // address. The api will refuse the data too once it enforces the same flags.
-  const page = ents ? pageFor(pathname, NAV) : null
-  const blocked = !loading && page && !(pageFlag(page.label) in ents)
+  const blocked = !loading && !!ents && flagsFor(pathname, NAV).some(flag => !(flag in ents))
   // Their own initial, not a hard-coded S — this shell is for whoever is
   // signed in, and there is more than one person in this family.
   const initial = (me?.name || me?.email || '?').trim()[0].toUpperCase()

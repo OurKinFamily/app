@@ -25,6 +25,18 @@ describe('AddRelativeModal', () => {
     })
   })
 
+  describe('without permission to add people', () => {
+    it('offers only people already in the tree', () => {
+      renderModal({ type: 'spouse', personId: 'p1', parentIds: [] }, { canCreate: false })
+      expect(screen.queryByText('Somebody new')).toBeNull()
+    })
+
+    it('offers somebody new to those who may add people', () => {
+      renderModal({ type: 'spouse', personId: 'p1', parentIds: [] })
+      expect(screen.getByText('Somebody new')).toBeInTheDocument()
+    })
+  })
+
   describe('sibling guard', () => {
     it('shows a warning + disables submit when adding a sibling with no parents', () => {
       renderModal({ type: 'sibling', personId: 'p1', parentIds: [] })

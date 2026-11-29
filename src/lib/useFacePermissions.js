@@ -14,6 +14,7 @@ import { can } from './can'
  *   untag(p)    remove p's tag: anyone's, or only  CAN_UNTAG_ANY_FACE /
  *               tags this viewer made              CAN_UNTAG_OWN_FACES
  *   addPeople   make a new person while naming    CAN_ADD_PEOPLE
+ *   seePeople   names link to person pages        CAN_VIEW_PEOPLE
  */
 export function useFacePermissions() {
   const { me, isAdmin } = useMe()
@@ -31,6 +32,7 @@ export function useFacePermissions() {
     seeGuesses: has('CAN_SEE_FACE_GUESSES'),
     dismiss: has('CAN_DISMISS_FACES'),
     addPeople: has('CAN_ADD_PEOPLE'),
+    seePeople: can(me, 'CAN_VIEW_PEOPLE'),
     untag: p => any || (own && !!meId && (p.tagged_by_all || []).length > 0
       && p.tagged_by_all.every(by => by === meId)),
   }

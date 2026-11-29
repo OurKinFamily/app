@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { thumbUrl } from '../lib/media'
+import { Avatar } from '../ui/Avatar'
 import { C } from '../ui/tokens'
 import { Pill } from '../ui/admin/users/UserBits'
 import { card } from '../ui/admin/users/userStyles'
@@ -75,14 +76,18 @@ function EditRow({ change: c, first, onDone }) {
     }
   }
 
-  const photo = `/photo/${c.thing_id}`
+  const isPerson = c.thing_type === 'person'
+  // A person's change links to their page; a photo's to the photo.
+  const photo = isPerson ? `/people/${c.thing_id}` : `/photo/${c.thing_id}`
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
                   borderTop: first ? 0 : `1px solid ${C.border}`,
                   // An undone edit is history, not news: faded as well as struck through.
                   opacity: undone ? 0.5 : 1 }}>
       <Link to={photo} style={{ flexShrink: 0, lineHeight: 0 }}>
-        <img src={thumbUrl(c.thing_id)} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} />
+        {isPerson
+          ? <span style={{ width: 52, display: 'grid', placeItems: 'center' }}><Avatar name={c.after?.name || c.before?.name || '?'} size={44} /></span>
+          : <img src={thumbUrl(c.thing_id)} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} />}
       </Link>
       <div style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.45 }}>
         <div style={{ color: undone ? C.muted : C.text }}>
@@ -113,6 +118,7 @@ const FIELDS = {
   tag: { label: 'Tag', bg: '#e4f7fb', fg: '#00727f' },          // teal
   hidden: { label: 'Hidden', bg: '#eceff1', fg: '#455a64' },    // slate
   face: { label: 'Face', bg: '#fce4ec', fg: '#ad1457' },         // pink
+  person: { label: 'Person', bg: '#e8eaf6', fg: '#3949ab' },     // indigo
 }
 const OTHER = { bg: C.surface, fg: C.muted }
 
@@ -145,6 +151,25 @@ function Sentence({ c, count = 1, to }) {
   const thing = <Link to={to} style={link}>{count > 1 ? `${count} photos` : 'a photo'}</Link>
   const from = describeValue(c.field, c.before)
   const now = describeValue(c.field, c.after)
+  if (c.field === 'person') {
+    const who = <Link to={to} style={link}>{c.after?.name || 'someone'}</Link>
+    const other = b(c.after?.target_name || 'someone')
+    const as = { spouse: 'spouse', child: 'child', parent: 'parent', sibling: 'sibling' }[c.after?.rel_type] || 'relative'
+    switch (c.after?.action) {
+      case 'add': return <>Added {who} to the tree</>
+      case 'facts': return <>Edited {who}’s details</>
+      case 'relate': return <>Added {other} as {who}’s {as}</>
+      case 'unrelate': return <>Removed {other} as {who}’s {as}</>
+      case 'connect': return <>Connected {who} with {other}</>
+      case 'disconnect': return <>Removed {who}’s connection with {other}</>
+      case 'biography': return <>Rewrote {who}’s biography</>
+      case 'portrait': return <>Chose a new portrait for {who}</>
+      case 'cover': return <>Chose a new cover photo for {who}</>
+      case 'in_photo': return <>Marked {who} as in a photo</>
+      case 'undo': return <>Undid a change to {who}</>
+      default: return <>Changed {who}</>
+    }
+  }
   if (c.field === 'face') {
     const who = b(c.after?.name || 'someone')
     switch (c.after?.action) {

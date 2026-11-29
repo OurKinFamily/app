@@ -5,7 +5,8 @@ import { PersonHero } from '../ui/PersonHero'
 import { LoadingDots } from '../ui/LoadingDots'
 import { AvatarPicker } from '../components/AvatarPicker'
 import { getPerson, getPhotos, getRelatives } from '../lib/api'
-import { useIsAdmin, useMe } from '../contexts/MeContext'
+import { useMe } from '../contexts/MeContext'
+import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { can } from '../lib/can'
 import { C } from '../ui/tokens'
 
@@ -40,7 +41,7 @@ const IMAGE = /\.(jpe?g|png|heic|heif|webp)$/i
 export function PersonPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const isAdmin = useIsAdmin()
+  const may = usePersonPermissions()
   const { me } = useMe()
   const own = !!me?.person?.id && me.person.id === id
   const tabs = TABS.filter(t => !t.flag || (t.ownNeedsNoFlag && own) || can(me, t.flag))
@@ -89,7 +90,7 @@ export function PersonPage() {
       <PersonHero
         person={person}
         photos={photoSet.forId === id ? photoSet.paths : []}
-        isAdmin={isAdmin}
+        isAdmin={may.portrait}
         onPickAvatar={() => setAvatarPicker(true)}
       />
 
@@ -119,7 +120,7 @@ export function PersonPage() {
 
       <Outlet context={{ person, setPerson, relatives, reloadRelatives, editing, setEditing }} />
 
-      {isAdmin && avatarPicker && (
+      {may.portrait && avatarPicker && (
         <AvatarPicker
           person={person}
           onClose={() => setAvatarPicker(false)}

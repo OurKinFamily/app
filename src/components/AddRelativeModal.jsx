@@ -21,7 +21,7 @@ const MODES = [
   { value: 'create', label: 'Somebody new' },
 ]
 
-export function AddRelativeModal({ action, onClose, onSuccess }) {
+export function AddRelativeModal({ action, onClose, onSuccess, canCreate = true }) {
   const [mode, setMode] = useState('search')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -108,7 +108,8 @@ export function AddRelativeModal({ action, onClose, onSuccess }) {
       )}
       {error && <Note tone="bad">{error}</Note>}
 
-      <Choices options={MODES} value={mode} onChange={setMode} />
+      {/* "Somebody new" adds a person to the tree: CAN_ADD_PEOPLE. */}
+      {canCreate && <Choices options={MODES} value={mode} onChange={setMode} />}
 
       {mode === 'search' ? (
         <>

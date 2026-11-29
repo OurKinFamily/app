@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pageFlag, pageFor, visiblePages } from '../../../src/lib/pages'
+import { flagsFor, pageFlag, pageFor, visiblePages } from '../../../src/lib/pages'
 
 const NAV = [
   { items: [{ to: '/', label: 'Gallery' }, { to: '/albums', label: 'Albums' }] },
@@ -49,5 +49,23 @@ describe('visiblePages', () => {
 
   it('shows nothing to someone with no page flags', () => {
     expect(visiblePages(NAV, {})).toEqual([])
+  })
+})
+
+describe('flagsFor', () => {
+  const nav = [
+    { items: [{ to: '/', label: 'Gallery' }] },
+    { items: [{ to: '/people', label: 'People' }, { to: '/family', label: 'Family tree' },
+              { to: '/biographies', label: 'Biographies' }] },
+  ]
+  it.each([
+    ['/', ['CAN_OPEN_GALLERY']],
+    ['/people', ['CAN_OPEN_PEOPLE']],
+    ['/people/abc/overview', ['CAN_VIEW_PEOPLE']],          // a person, from anywhere
+    ['/family', ['CAN_OPEN_FAMILY_TREE', 'CAN_VIEW_PEOPLE']],
+    ['/biographies', ['CAN_OPEN_BIOGRAPHIES', 'CAN_VIEW_PEOPLE']],
+    ['/search', []],
+  ])('%s needs %j', (path, flags) => {
+    expect(flagsFor(path, nav)).toEqual(flags)
   })
 })

@@ -4,7 +4,7 @@ import { Lock, Pencil, Unlock } from 'lucide-react'
 import { BiographyProse } from '../ui/BiographyProse'
 import { PersonFacts, PersonFactsForm } from '../ui/PersonFacts'
 import { hasFacts } from '../lib/personFacts'
-import { useIsAdmin } from '../contexts/MeContext'
+import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from '../ui/tokens'
 
 /**
@@ -26,7 +26,7 @@ import { C } from '../ui/tokens'
  */
 export function PersonBiography() {
   const { person, setPerson, editing, setEditing } = useOutletContext()
-  const isAdmin = useIsAdmin()
+  const may = usePersonPermissions()
   const [writing, setWriting] = useState(false)
   const [draft, setDraft] = useState(person.biography || '')
   const [saving, setSaving] = useState(false)
@@ -115,11 +115,15 @@ export function PersonBiography() {
   // No page-level width cap. The prose carries its own reading measure, block
   // by block, so the photograph grids inside a biography can use the rest of
   // the page instead of being squeezed into a column of text.
+  // Each control its own permission. A private biography is the owner's
+  // alone: others never receive its text, so they mustn't be offered a pencil
+  // that would write over what they can't see (the api refuses it too).
+  const canWrite = may.biography && (!person.bio_private || may.owner)
   return (
     <div style={{ position: 'relative' }}>
-      {isAdmin && (
+      {(may.facts || canWrite || may.owner) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          {person.bio_private && (
+          {may.owner && person.bio_private && (
             <span style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
               padding: '3px 10px', borderRadius: 999,
@@ -129,15 +133,15 @@ export function PersonBiography() {
             </span>
           )}
           <div style={{ flex: 1 }} />
-          <button
+          {may.facts && <button
             type="button"
             onClick={() => setEditing(true)}
             title="Dates, places, other names"
             style={labelled}
           >
             <Pencil size={13} /> Details
-          </button>
-          <button
+          </button>}
+          {may.owner && <button
             type="button"
             onClick={togglePrivate}
             title={person.bio_private
@@ -147,15 +151,15 @@ export function PersonBiography() {
             style={ghost}
           >
             {person.bio_private ? <Lock size={15} /> : <Unlock size={15} />}
-          </button>
-          <button
+          </button>}
+          {canWrite && <button
             type="button"
             onClick={() => { setDraft(person.biography || ''); setWriting(true) }}
             aria-label="Edit biography"
             style={ghost}
           >
             <Pencil size={15} />
-          </button>
+          </button>}
         </div>
       )}
 
@@ -166,7 +170,7 @@ export function PersonBiography() {
         : (
           <p style={{ color: C.muted, fontSize: 14 }}>
             Nothing written about {person.known_as || (person.name || '').split(' ')[0]} yet.
-            {isAdmin && ' The pencil starts a page.'}
+            {canWrite && ' The pencil starts a page.'}
           </p>
         )}
     </div>

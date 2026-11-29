@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Lock, RefreshCw, Unlock } from 'lucide-react'
+import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from './tokens'
 
 /**
@@ -22,6 +23,8 @@ import { C } from './tokens'
 const SIZE = 104
 
 export function LifeStages({ personId }) {
+  // Pinning a stage's photo: CAN_EDIT_LIFE_STAGES (owner-only for now).
+  const may = usePersonPermissions()
   const [buckets, setBuckets] = useState(null)
   const scroller = useRef(null)
 
@@ -109,8 +112,8 @@ export function LifeStages({ personId }) {
             key={b.bucket}
             bucket={b}
             onCycle={b.count > 1 ? () => cycle(i) : null}
-            onLock={() => lock(i)}
-            onUnlock={() => unlock(i)}
+            onLock={may.lifeStages ? () => lock(i) : null}
+            onUnlock={may.lifeStages ? () => unlock(i) : null}
           />
         ))}
       </div>
@@ -167,7 +170,7 @@ function Frame({ bucket: b, onCycle, onLock, onUnlock }) {
                 <RefreshCw size={12} />
               </button>
             )}
-            <button
+            {onLock && <button
               type="button"
               onClick={held ? onUnlock : onLock}
               title={held
@@ -177,7 +180,7 @@ function Frame({ bucket: b, onCycle, onLock, onUnlock }) {
               style={{ ...action, color: held ? '#81c995' : '#fff' }}
             >
               {held ? <Unlock size={12} /> : <Lock size={12} />}
-            </button>
+            </button>}
           </div>
         )}
       </div>

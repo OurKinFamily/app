@@ -9,7 +9,7 @@ import { personSubtitle } from '../lib/lifespan'
 import { displayName } from '../lib/people'
 import { DEFAULT_SORT, sortPeople } from '../lib/peopleSort'
 import { mediaUrl } from '../lib/media'
-import { useIsAdmin } from '../contexts/MeContext'
+import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { AddPersonModal } from '../components/AddPersonModal'
 import { C } from '../ui/tokens'
 
@@ -28,7 +28,7 @@ import { C } from '../ui/tokens'
 
 export function PeoplePage() {
   const navigate = useNavigate()
-  const isAdmin = useIsAdmin()
+  const may = usePersonPermissions()
   const [people, setPeople] = useState(null)
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
@@ -89,7 +89,7 @@ export function PeoplePage() {
           view={view} onView={setView}
         />
 
-        {isAdmin && (
+        {may.add && (
           <button
             type="button"
             onClick={() => setAdding(true)}
