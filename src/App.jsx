@@ -42,6 +42,18 @@ import { GridDemoPage } from './pages/GridDemoPage'
 import { HomePage } from './pages/HomePage'
 import { MomChildhoodHomePage } from './pages/MomChildhoodHomePage'
 import { GrandmaBeforeMomPage } from './pages/GrandmaBeforeMomPage'
+import { LoginPage } from './pages/LoginPage'
+import { AcceptInvitePage } from './pages/AcceptInvitePage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { NoAccessPage } from './pages/NoAccessPage'
+import { UsersPage } from './pages/UsersPage'
+import { UserPage } from './pages/UserPage'
+import { RolePage } from './pages/RolePage'
+import { RolesPage } from './pages/RolesPage'
+import { UserActivity } from './pages/UserActivity'
+import { UserPermissions } from './pages/UserPermissions'
+import { UserEdits } from './pages/UserEdits'
 import './index.css'
 
 /**
@@ -92,6 +104,16 @@ export default function App() {
               <Route path="/home" element={<HomePage />} />
               <Route path="/home/mom-childhood" element={<MomChildhoodHomePage />} />
               <Route path="/home/grandma-before-mom" element={<GrandmaBeforeMomPage />} />
+
+              {/* Signing in, and the links that arrive by email. Their own card-shaped
+                  frame, no rail — none of this assumes you're signed in. Design only
+                  for now: no button calls the api yet. */}
+              <Route path="/auth" element={<Navigate to="/auth/login" replace />} />
+              <Route path="/auth/login" element={<LoginPage />} />
+              <Route path="/auth/invite/:token" element={<AcceptInvitePage />} />
+              <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/auth/reset-password/:token" element={<ResetPasswordPage />} />
+              <Route path="/auth/no-access" element={<NoAccessPage />} />
 
               <Route element={<Layout />}>
                 {/* Open to everybody signed in: the people, what has been written about
@@ -147,6 +169,15 @@ export default function App() {
                   <Route path="/admin/health" element={<HealthPage />} />
                   <Route path="/admin/mosaic" element={<MosaicPage />} />
                   <Route path="/admin/jobs" element={<JobsPage />} />
+                  <Route path="/admin/users" element={<UsersPage />} />
+                  <Route path="/admin/users/:id" element={<UserPage />}>
+                    <Route index element={<Navigate to="activity" replace />} />
+                    <Route path="activity" element={<UserActivity />} />
+                    <Route path="permissions" element={<UserPermissions />} />
+                    <Route path="edits" element={<UserEdits />} />
+                  </Route>
+                  <Route path="/admin/roles" element={<RolesPage />} />
+                  <Route path="/admin/roles/:name" element={<RolePage />} />
                   <Route path="/design" element={<Navigate to="/design/components" replace />} />
                   <Route path="/design/components" element={<ComponentsPage />} />
                   <Route path="/design/grid" element={<GridDemoPage />} />
