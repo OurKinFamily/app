@@ -5,7 +5,7 @@ import { GroupIcon } from '../ui/GroupIcon'
 import { LoadingDots } from '../ui/LoadingDots'
 import { NewGroupDialog } from '../ui/NewGroupDialog'
 import { TYPE_LABELS, typeLabel } from '../lib/circleTypes'
-import { useIsAdmin } from '../contexts/MeContext'
+import { useCirclePermissions } from '../lib/useCirclePermissions'
 import { C } from '../ui/tokens'
 
 /**
@@ -18,7 +18,7 @@ import { C } from '../ui/tokens'
  */
 export function GroupsPage() {
   const navigate = useNavigate()
-  const isAdmin = useIsAdmin()
+  const may = useCirclePermissions(null)
   const [groups, setGroups] = useState(null)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
@@ -72,9 +72,9 @@ export function GroupsPage() {
             }}
           />
         </label>
-        {isAdmin && (
+        {may.create && (
           <button type="button" onClick={() => setCreating(true)} style={pill}>
-            <Plus size={15} /> New group
+            <Plus size={15} /> New circle
           </button>
         )}
       </div>

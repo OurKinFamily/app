@@ -50,6 +50,7 @@ const ALSO_NEEDS = {
   '/biographies': 'CAN_VIEW_PEOPLE',
   '/albums': 'CAN_VIEW_ALBUMS',
   '/scrapbook': 'CAN_VIEW_COLLECTIONS',
+  '/circles': 'CAN_VIEW_CIRCLES',
 }
 
 export function flagsFor(pathname, nav) {

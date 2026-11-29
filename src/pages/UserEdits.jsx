@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { thumbUrl } from '../lib/media'
 import { Avatar } from '../ui/Avatar'
-import { Album as AlbumIcon } from 'lucide-react'
+import { Album as AlbumIcon, Users2 as CircleIcon } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { Pill } from '../ui/admin/users/UserBits'
 import { card } from '../ui/admin/users/userStyles'
@@ -79,17 +79,19 @@ function EditRow({ change: c, first, onDone }) {
 
   const isPerson = c.thing_type === 'person'
   const isAlbum = c.thing_type === 'album'
+  const isCircle = c.thing_type === 'circle'
   // A person's change links to their page, an album's to the album, a photo's to the photo.
-  const photo = isPerson ? `/people/${c.thing_id}` : isAlbum ? `/albums/${c.thing_id}` : `/photo/${c.thing_id}`
+  const photo = isPerson ? `/people/${c.thing_id}` : isAlbum ? `/albums/${c.thing_id}`
+    : isCircle ? `/circles/${c.thing_id}` : `/photo/${c.thing_id}`
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
                   borderTop: first ? 0 : `1px solid ${C.border}`,
                   // An undone edit is history, not news: faded as well as struck through.
                   opacity: undone ? 0.5 : 1 }}>
       <Link to={photo} style={{ flexShrink: 0, lineHeight: 0 }}>
-        {isAlbum
+        {isAlbum || isCircle
           ? <span style={{ width: 52, height: 52, display: 'grid', placeItems: 'center', borderRadius: 8,
-                           background: C.surface, color: C.muted }}><AlbumIcon size={22} /></span>
+                           background: C.surface, color: C.muted }}>{isCircle ? <CircleIcon size={22} /> : <AlbumIcon size={22} />}</span>
           : isPerson
           ? <span style={{ width: 52, display: 'grid', placeItems: 'center' }}><Avatar name={c.after?.name || c.before?.name || '?'} size={44} /></span>
           : <img src={thumbUrl(c.thing_id)} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} />}
@@ -125,6 +127,7 @@ const FIELDS = {
   face: { label: 'Face', bg: '#fce4ec', fg: '#ad1457' },         // pink
   person: { label: 'Person', bg: '#e8eaf6', fg: '#3949ab' },     // indigo
   album: { label: 'Album', bg: '#fff3e0', fg: '#b45309' },       // orange
+  circle: { label: 'Circle', bg: '#e0f2f1', fg: '#00695c' },     // teal-green
 }
 const OTHER = { bg: C.surface, fg: C.muted }
 
@@ -157,6 +160,19 @@ function Sentence({ c, count = 1, to }) {
   const thing = <Link to={to} style={link}>{count > 1 ? `${count} photos` : 'a photo'}</Link>
   const from = describeValue(c.field, c.before)
   const now = describeValue(c.field, c.after)
+  if (c.field === 'circle') {
+    const circle = <Link to={to} style={link}>{c.after?.name || 'a circle'}</Link>
+    const who = b(c.after?.target_name || 'someone')
+    switch (c.after?.action) {
+      case 'create': return <>Started the circle {circle}</>
+      case 'edit': return <>Edited the circle {circle}</>
+      case 'add_member': return <>Added {who} to {circle}</>
+      case 'remove_member': return <>Took {who} out of {circle}</>
+      case 'delete': return <>Deleted the circle {b(c.after?.name || '')}</>
+      case 'undo': return <>Undid a change to the circle {circle}</>
+      default: return <>Changed the circle {circle}</>
+    }
+  }
   if (c.field === 'album') {
     const album = <Link to={to} style={link}>{c.after?.name || 'an album'}</Link>
     const n = c.after?.count || 1

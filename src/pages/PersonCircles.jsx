@@ -7,7 +7,7 @@ import { AddConnection } from '../ui/AddConnection'
 import { describeGroup } from '../lib/circleTypes'
 import { displayName } from '../lib/people'
 import { mediaUrl } from '../lib/media'
-import { useIsAdmin } from '../contexts/MeContext'
+import { useCirclePermissions } from '../lib/useCirclePermissions'
 import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from '../ui/tokens'
 
@@ -22,7 +22,7 @@ import { C } from '../ui/tokens'
 export function PersonCircles() {
   const { person } = useOutletContext()
   const navigate = useNavigate()
-  const isAdmin = useIsAdmin()   // circles: wired with the Circles group
+  const circles = useCirclePermissions(null)
   const may = usePersonPermissions()
   const [groups, setGroups] = useState([])
   const [connections, setConnections] = useState([])
@@ -55,7 +55,7 @@ export function PersonCircles() {
         <Heading
           label="Circles"
           count={groups.length}
-          canAdd={isAdmin}
+          canAdd={circles.anyMembers}
           open={adding === 'group'}
           onToggle={() => setAdding(a => (a === 'group' ? null : 'group'))}
         />
