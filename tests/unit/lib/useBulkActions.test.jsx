@@ -143,7 +143,13 @@ describe('useBulkActions', () => {
       await act(async () => { await s.result.current.download() })
       const [url, init] = global.fetch.mock.calls[0]
       expect(url).toBe('/api/gallery/download')
-      expect(JSON.parse(init.body)).toEqual({ paths: PATHS })
+      expect(JSON.parse(init.body)).toEqual({ paths: PATHS, kind: 'share' })
+    })
+
+    it('asks for originals when that is what was picked', async () => {
+      const s = setup()
+      await act(async () => { await s.result.current.download('original') })
+      expect(JSON.parse(global.fetch.mock.calls[0][1].body).kind).toBe('original')
     })
 
     // Spying on the anchor's own click rather than on createElement, which

@@ -214,10 +214,12 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     return res.ok
   }, [])
 
-  const download = useCallback(item => {
+  // 'original' (the real file) or 'share' (hidden details removed) — the
+  // api decides what each may have; the lightbox's menu only offers those.
+  const download = useCallback((item, kind = 'share') => {
     const a = document.createElement('a')
-    a.href = item.url
-    a.download = item.filename || ''
+    a.href = `/api/media/download/${kind}/${item.path}`
+    a.download = ''
     a.click()
   }, [])
 

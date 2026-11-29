@@ -340,23 +340,19 @@ describe('useMediaActions', () => {
   })
 
   describe('downloading one', () => {
-    it('saves it under the name it has in the archive', async () => {
-      let saved
+    // The file's name comes from the api (Content-Disposition), so the
+    // anchor only says "download", and where to fetch it from.
+    it.each([
+      ['share', undefined],
+      ['share', 'share'],
+      ['original', 'original'],
+    ])('fetches the %s copy', async (kind, asked) => {
+      let href
       const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-        .mockImplementation(function named() { saved = this.download })
+        .mockImplementation(function named() { href = this.getAttribute('href') })
       const s = setup()
-      await act(async () => { s.result.current.download(ITEM) })
-      expect(saved).toBe('a b.jpg')
-      click.mockRestore()
-    })
-
-    it('copes with a photograph that has no filename recorded', async () => {
-      let saved
-      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-        .mockImplementation(function named() { saved = this.download })
-      const s = setup()
-      await act(async () => { s.result.current.download({ url: '/api/media/x.jpg' }) })
-      expect(saved).toBe('')
+      await act(async () => { s.result.current.download(ITEM, asked) })
+      expect(href).toBe(`/api/media/download/${kind}/archive/2026/a b.jpg`)
       click.mockRestore()
     })
   })

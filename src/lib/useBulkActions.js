@@ -62,14 +62,14 @@ export function useBulkActions({ paths, onDone }) {
     fetch(`/api/gallery/media?path=${encodeURIComponent(path)}`, { method: 'DELETE' }),
   ), [run])
 
-  const download = useCallback(async () => {
+  const download = useCallback(async (kind = 'share') => {
     if (!paths.length) return
     setBusy('download')
     try {
       const res = await fetch('/api/gallery/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paths }),
+        body: JSON.stringify({ paths, kind }),
       })
       if (!res.ok) throw new Error(`${res.status}`)
       // Straight to a file. The blob is held only long enough for the browser

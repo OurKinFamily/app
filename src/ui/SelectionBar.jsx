@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Album, Calendar, Download, Heart, HeartOff, MapPin, Trash2, X } from 'lucide-react'
 import { DateEditor } from './DateEditor'
 import { LocationEditor } from './LocationEditor'
+import { DownloadMenu } from './DownloadMenu'
+import { useDownloadKinds } from '../lib/useDownloadKinds'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 import { ConfirmPopover } from './ConfirmPopover'
 import { useBulkActions } from '../lib/useBulkActions'
@@ -21,6 +23,8 @@ import { C } from './tokens'
 export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact, besideScrubber }) {
   const [dating, setDating] = useState(false)
   const [placing, setPlacing] = useState(false)
+  const [pickingKind, setPickingKind] = useState(false)
+  const kinds = useDownloadKinds()
   const [confirming, setConfirming] = useState(false)
   const { busy, favourite, unfavourite, redate, relocate, remove, download } = useBulkActions({
     paths,
@@ -86,7 +90,11 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
           <Act icon={Heart} label="Favourite" onClick={favourite} disabled={!!busy} />
           <Act icon={HeartOff} label="Remove favourite" onClick={unfavourite} disabled={!!busy} />
 
-          <Act icon={Download} label="Download" onClick={download} disabled={!!busy} />
+          {kinds.length > 0 && <span style={{ position: 'relative' }}>
+            <Act icon={Download} label={kinds.length === 1 ? kinds[0].label : 'Download'} disabled={!!busy}
+                 onClick={() => (kinds.length === 1 ? download(kinds[0].kind) : setPickingKind(v => !v))} />
+            {pickingKind && <DownloadMenu kinds={kinds} onPick={download} onClose={() => setPickingKind(false)} />}
+          </span>}
 
           {onAddToAlbum && (
             <Act icon={Album} label="Add to album" onClick={() => onAddToAlbum(paths)} disabled={!!busy} />

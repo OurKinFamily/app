@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { DownloadMenu } from './DownloadMenu'
+import { useDownloadKinds } from '../lib/useDownloadKinds'
 import { Album, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X, Eye, EyeOff } from 'lucide-react'
 import { Action } from './DetailControls'
 import { ConfirmPopover } from './ConfirmPopover'
@@ -18,6 +21,8 @@ export function DetailToolbar({
   repair, hidden, onHide,
   onDownload, onDelete, onConfirmDelete, onToggleInfo,
 }) {
+  const kinds = useDownloadKinds()
+  const [picking, setPicking] = useState(false)
   return (
     <>
           <Action label="Close" onClick={onClose}><X size={17} /></Action>
@@ -74,10 +79,18 @@ export function DetailToolbar({
               {hidden ? <Eye size={17} /> : <EyeOff size={17} />}
             </Action>
           )}
-          {onDownload && (
-            <Action label="Download" onClick={() => onDownload(item)}>
-              <Download size={17} />
-            </Action>
+          {onDownload && kinds.length > 0 && (
+            <span style={{ position: 'relative' }}>
+              {/* One kind allowed: download it straight away, no menu. */}
+              <Action label={kinds.length === 1 ? kinds[0].label : 'Download'}
+                      onClick={() => (kinds.length === 1 ? onDownload(item, kinds[0].kind) : setPicking(v => !v))}>
+                <Download size={17} />
+              </Action>
+              {picking && (
+                <DownloadMenu kinds={kinds} onPick={kind => onDownload(item, kind)}
+                              onClose={() => setPicking(false)} />
+              )}
+            </span>
           )}
           {onDelete && (
             <span style={{ position: 'relative' }}>
