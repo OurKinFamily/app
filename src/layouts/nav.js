@@ -1,6 +1,6 @@
 import {
   Activity, Album, BookOpen, ClipboardList, Images, LayoutDashboard, MapPin,
-  Notebook, Palette, Play, Sparkles, Star, Trees, UserCheck, UserPlus, Users,
+  Notebook, Palette, Play, ShieldCheck, Sparkles, Star, Trees, UserCheck, UserCog, UserPlus, Users,
   Users2, Wand2,
 } from 'lucide-react'
 
@@ -56,6 +56,8 @@ export const NAV = [
       { to: '/admin/overview', label: 'Archive report', icon: ClipboardList },
       { to: '/admin/jobs', label: 'Jobs', icon: Play },
       { to: '/admin/mosaic', label: 'Mosaic', icon: Palette },
+      { to: '/admin/users', label: 'Users', icon: UserCog },
+      { to: '/admin/roles', label: 'Roles', icon: ShieldCheck },
     ],
   },
   {
