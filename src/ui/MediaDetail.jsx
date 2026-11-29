@@ -103,7 +103,7 @@ export function MediaDetail({
   // what came off the scanner — the restoration is a machine's work, and this
   // is the only place that says so.
   const [showOriginal, setShowOriginal] = useState(false)
-  const tone = useEditFlow(onTone, item)
+  const tone = useEditFlow(afterChange(onTone), item)
   const originalUrl = detailData?.original_url
 
   const restore = useRestoreFlow({
@@ -125,11 +125,11 @@ export function MediaDetail({
   // to know about. Favouriting, albums, dates and descriptions all live in the
   // graph, so they stay.
   const edits = canEdit ? {
-    rotate: onRotate,
+    rotate: afterChange(onRotate),
     startCrop: () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) },
     restore: onRestorePreview && restore.start,
     tone: onTone && tone.open,
-    crop: onCrop,
+    crop: afterChange(onCrop),
     remove: onDelete,
     original: onBackToOriginal,
   } : {}
@@ -279,7 +279,8 @@ export function MediaDetail({
           />
         )}
 
-        {!crop && canFaces && <FaceBoxes
+        {/* Not over the original: the boxes belong to the edited picture. */}
+        {!crop && canFaces && !showOriginal && <FaceBoxes
           imgRef={imgRef}
           faces={faces}
           hovered={hoveredFace}
