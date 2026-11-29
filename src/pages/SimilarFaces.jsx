@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar } from '../ui/Avatar'
 import { PersonSearch } from '../ui/faces/PersonSearch'
 import { SimilarFace } from '../ui/faces/SimilarFace'
-import { LoadingDots } from '../ui/LoadingDots'
 import { MediaDetail } from '../ui/MediaDetail'
 import { useToast } from '../components/Toast'
+import { readSimilarity, writeSimilarity } from '../lib/similarityPref'
+import { Spinner } from '../ui/Spinner'
+import { SimilarityPicker } from '../ui/faces/SimilarityPicker'
 import { isVideo, mediaUrl } from '../lib/media'
 import { displayName } from '../lib/people'
 import { C } from '../ui/tokens'
@@ -35,13 +37,21 @@ export function SimilarFaces() {
   // a DISTANCE, so it filters on `sim < 1 - threshold`. Passing this straight
   // through inverted the control — picking 40% asked for faces at least 60%
   // alike, and returned fewer than 50% did.
-  const [minSimilarity, setMinSimilarity] = useState(0.5)
+  // Remembered between visits. You arrive here from a person page, whose
+  // link carries only the person — so a URL parameter would be thrown away
+  // every time and the threshold would reset to 50% on each new sweep.
+  const [minSimilarity, setMinSimilarity] = useState(readSimilarity)
   const [results, setResults] = useState(null)
   const [facesUsed, setFacesUsed] = useState(null)
   const [selected, setSelected] = useState(() => new Set())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [photo, setPhoto] = useState(null)
+  // Faces assigned during this visit. The assign endpoint writes its Neo4j
+  // edges on a background thread, so a sweep run moments later can still see
+  // them as unassigned and offer them straight back. Keyed per face and held
+  // for the life of the page.
+  const assignedRef = useRef(new Set())
 
   useEffect(() => {
     if (!personId) return
@@ -74,7 +84,8 @@ export function SimilarFaces() {
       })
       if (!res.ok) throw new Error((await res.json()).detail || 'The search failed')
       const data = await res.json()
-      setResults(data.results || [])
+      setResults((data.results || []).filter(
+        f => !assignedRef.current.has(`${f.photo_path}#${f.face_index}`)))
       setFacesUsed(data.faces_used ?? null)
       setSelected(new Set())
     } catch (e) {
@@ -125,10 +136,19 @@ export function SimilarFaces() {
       })
       if (!res.ok) throw new Error('The assignment failed')
       toast.success(`${faces.length.toLocaleString()} faces assigned to ${displayName(person || {})}`)
+      for (const f of faces) assignedRef.current.add(`${f.photo_path}#${f.face_index}`)
+
       // Drop what was just assigned rather than re-running a sweep that takes
       // its time — they are no longer candidates by definition.
-      setResults(prev => prev.filter((_, i) => !selected.has(i)))
+      const remaining = (results || []).filter((_, i) => !selected.has(i))
+      setResults(remaining)
       setSelected(new Set())
+
+      // Nothing left to judge. Every assignment widens the person's centroid,
+      // so a fresh sweep at the same threshold usually turns up faces the
+      // last one was not confident enough to include — which is the whole
+      // point of working through these in rounds.
+      if (remaining.length === 0) await search()
     } catch (e) {
       toast.error(e.message)
     } finally {
@@ -141,22 +161,10 @@ export function SimilarFaces() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0 8px', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>Find more faces</h1>
         <div style={{ flex: 1 }} />
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: C.muted }}>
-          At least
-          <select
-            value={minSimilarity}
-            onChange={e => setMinSimilarity(Number(e.target.value))}
-            style={select}
-          >
-            {/* Every 2.5 points across the useful range. The difference
-                between 45% and 50% on a sweep of 16,000 faces is thousands of
-                results, so the steps that matter are small ones. */}
-            {[0.30, 0.325, 0.35, 0.375, 0.40, 0.425, 0.45, 0.475,
-              0.50, 0.525, 0.55, 0.575, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90].map(v => (
-              <option key={v} value={v}>{+(v * 100).toFixed(1)}% alike</option>
-            ))}
-          </select>
-        </label>
+        <SimilarityPicker
+          value={minSimilarity}
+          onChange={v => { setMinSimilarity(v); writeSimilarity(v) }}
+        />
       </div>
 
       {!personId ? (
@@ -195,9 +203,29 @@ export function SimilarFaces() {
           </header>
 
           {error && <p style={{ color: '#c5221f', fontSize: 13 }}>{error}</p>}
-          {busy && !results && <LoadingDots />}
 
-          {results && (
+          {/* A sweep over tens of thousands of faces is not instant, and it
+              now reruns on its own once a batch is cleared. Without a sign
+              that it is working, finishing a batch looks like the page
+              emptying and stopping. `busy` covers both the first search and
+              every one after it; the old `busy && !results` only covered the
+              first, because by the second `results` is an array. */}
+          {busy && (
+            <div
+              role="status"
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10,
+                fontSize: 13, color: C.muted, margin: '6px 0 12px',
+              }}
+            >
+              <Spinner />
+              {results
+                ? 'Looking again — every name you add widens the search…'
+                : 'Searching the archive…'}
+            </div>
+          )}
+
+          {results && !busy && (
             <>
               <div style={{
                 display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10, flexWrap: 'wrap',
@@ -275,11 +303,6 @@ export function SimilarFaces() {
   )
 }
 
-const select = {
-  height: 30, padding: '0 8px', borderRadius: 8,
-  border: `1px solid ${C.border}`, background: C.bg,
-  font: 'inherit', fontSize: 12.5, color: C.text, cursor: 'pointer',
-}
 const linkish = {
   border: 0, background: 'transparent', color: C.activeText,
   fontSize: 12.5, cursor: 'pointer', textDecoration: 'none', padding: 0,

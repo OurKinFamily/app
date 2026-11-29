@@ -9,7 +9,7 @@ import { SelectionBar } from '../ui/SelectionBar'
 import { useFavorites } from '../lib/useFavorites'
 import { useMediaActions } from '../lib/useMediaActions'
 import { nextAfterRemoval } from '../lib/nextAfterRemoval'
-import { mediaUrl, thumbUrl } from '../lib/media'
+import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
 import { GalleryFilterPanel } from '../ui/GalleryFilterPanel'
 import { NO_FILTERS, activeCount, toQuery } from '../ui/galleryFilters'
@@ -91,7 +91,15 @@ export function GalleryPage({
         ...(loadedItem || {
           path: openPath,
           url: mediaUrl(openPath),
-          thumbnail_url: thumbUrl(openPath),
+          // MediaDetail picks <video> or <img> off is_video alone. A
+          // deep-linked clip has no loaded item to inherit it from, so without
+          // this a .mov lands inside an <img>, which draws nothing and reports
+          // nothing -- the same trap AlbumPage and SuggestionPhoto already
+          // guard against.
+          is_video: isVideo(openPath),
+          thumbnail_url: isVideo(openPath)
+            ? mediaUrl(`${openPath}.poster.jpg`)
+            : thumbUrl(openPath),
           filename: openPath.split('/').pop(),
         }),
         ...patched[openPath],

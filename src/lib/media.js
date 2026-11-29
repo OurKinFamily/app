@@ -9,7 +9,22 @@ const VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm', 'm4v', 'mts', 'm
 // opened one of those albums before had the undecodable original cached for a
 // week under the identical URL, so the fix was invisible to them -- which is
 // exactly the trap the crop-not-showing-on-staging report fell into as well.
-export const MEDIA_VERSION = 2
+//
+// 3 (2026-11-28): the api stopped sending `immutable` and now answers
+// conditional requests, so an edited photo refreshes everywhere by itself.
+// This bump is to orphan every entry cached under the OLD immutable header --
+// those refuse to revalidate for a week whatever the server now says, and a
+// hard reload does not reach them: the lightbox <img> is created by React
+// after load, and Chrome's reload bypass only covers the initial navigation
+// and its immediate subresources, not requests JavaScript makes afterwards.
+// "Disable cache" in devtools was the only thing that worked. See app #115.
+//
+// Bumping this should not be needed again for in-place edits. The api now
+// carries each file's mtime in the urls it returns (config.with_v), so an
+// edited file changes its own url. This constant is only a fallback for urls
+// the frontend builds itself, such as a deep link to a photo the gallery has
+// not loaded.
+export const MEDIA_VERSION = 3
 
 function v(url) {
   return url + '?v=' + MEDIA_VERSION
