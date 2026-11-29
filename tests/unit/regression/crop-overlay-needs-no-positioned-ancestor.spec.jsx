@@ -10,6 +10,7 @@ vi.mock('../../../src/contexts/MeContext', () => ({
   useCanEditMedia: () => true,
   useMe: () => ({ isAdmin: true, canEditMedia: true, me: null, loading: false }),
   useIsAdmin: () => true,
+  useCan: () => true,
 }))
 
 const item = {

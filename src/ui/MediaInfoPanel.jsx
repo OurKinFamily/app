@@ -3,7 +3,7 @@ import {
   X, Calendar, MapPin, Palette, HardDrive,
   Users, Box, Sparkles, Image as ImageIcon,
 } from 'lucide-react'
-import { useIsAdmin } from '../contexts/MeContext'
+import { useCan, useIsAdmin } from '../contexts/MeContext'
 import { C } from './tokens'
 import { DescriptionField } from './DescriptionField'
 import { Row, SectionLabel } from './InfoPanelParts'
@@ -64,6 +64,10 @@ export function InfoPanel({
   // read the archive; correcting the record is a different thing. Hidden
   // rather than disabled — an affordance you can never use is just noise.
   const canEdit = useIsAdmin()
+  // Camera, lens and the file's particulars (CAN_VIEW_PHOTO_INFO). The api
+  // leaves them out without it; hiding the rows here keeps a fallback like
+  // item.filename from filling them in anyway.
+  const canInfo = useCan('CAN_VIEW_PHOTO_INFO')
   const [editingDate, setEditingDate] = useState(false)
   const [editingPlace, setEditingPlace] = useState(false)
   // A supplied detail skips the fetch entirely — that's how the style guide
@@ -237,19 +241,21 @@ export function InfoPanel({
           }}
         />
       )}
-      <Row
-        icon={ImageIcon}
-        primary={d.filename || item.filename}
-        secondary={[dims, media.format?.toUpperCase(), media.orientation]
-          .filter(Boolean).join('   ')}
-      />
+      {canInfo && (
+        <Row
+          icon={ImageIcon}
+          primary={d.filename || item.filename}
+          secondary={[dims, media.format?.toUpperCase(), media.orientation]
+            .filter(Boolean).join('   ')}
+        />
+      )}
 
 
 
       {/* Nothing in Google Photos does this — the archive knows the nearest
           named feature, which reads better than a coordinate ever will. */}
 
-      {colours.length > 0 && (
+      {canInfo && colours.length > 0 && (
         <Row
           icon={Palette}
           primary={
@@ -282,13 +288,16 @@ export function InfoPanel({
         secondary={d.heritage?.context?.type}
       />
 
-      <ExposureSection camera={cam} settings={set} />
-
-      <Row
-        icon={HardDrive}
-        primary={bytes(d.file?.size)}
-        secondary={d.file?.mimeType}
-      />
+      {canInfo && (
+        <>
+          <ExposureSection camera={cam} settings={set} />
+          <Row
+            icon={HardDrive}
+            primary={bytes(d.file?.size)}
+            secondary={d.file?.mimeType}
+          />
+        </>
+      )}
 
       {d.objects?.length > 0 && (
         <Row
@@ -299,7 +308,7 @@ export function InfoPanel({
         />
       )}
 
-      <Readiness readiness={d.readiness} />
+      {canInfo && <Readiness readiness={d.readiness} />}
 
     </aside>
   )

@@ -10,6 +10,7 @@ vi.mock('../../../src/contexts/MeContext', () => ({
   useCanEditMedia: () => true,
   useMe: () => ({ isAdmin: true, canEditMedia: true, me: null, loading: false }),
   useIsAdmin: () => true,
+  useCan: () => true,
 }))
 
 const PATH = 'archive/2023/11/2023-11-24_19-15-34_001.jpg'
