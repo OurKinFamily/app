@@ -4,6 +4,7 @@ import { ToastProvider } from './components/Toast'
 import { ApiErrorToasts } from './components/ApiErrorToasts'
 import { MeProvider } from './contexts/MeContext'
 import { AdminOnly } from './components/AdminOnly'
+import { Can, NotOpen } from './components/Can'
 import { GalleryOnly } from './components/GalleryOnly'
 import { Layout } from './layouts/Layout'
 import { GalleryPage } from './pages/GalleryPage'
@@ -151,7 +152,7 @@ export default function App() {
                     only — everybody else is shown the people they know rather than
                     150,000 unsorted files. */}
                 <Route element={<GalleryOnly />}>
-                  <Route path="/" element={<GalleryPage />}>
+                  <Route path="/" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><GalleryPage /></Can>}>
                     <Route path="photo/*" element={null} />
                   </Route>
                   <Route path="/places" element={<PlacesPage />} />
