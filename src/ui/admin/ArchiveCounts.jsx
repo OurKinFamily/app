@@ -63,7 +63,7 @@ export function ArchiveCounts({ data, summaries }) {
         <StatGrid>
           <StatTile label="Albums" value={fmt(engagement.albums)} />
           <StatTile label="Collections" value={fmt(engagement.collections)} />
-          <StatTile label="Groups" value={fmt(engagement.groups)} />
+          <StatTile label="Circles" value={fmt(engagement.groups)} />
           <StatTile label="Favourites" value={fmt(engagement.favorites)} />
           <StatTile label="Dates corrected" value={fmt(engagement.manual_redates)} />
           <StatTile label="Open suggestions" value={fmt(engagement.suggestions_open)} />

@@ -23,10 +23,13 @@ export function AddFilter({ onAdd, onCancel }) {
       <Frame title="What kind of filter?" onCancel={onCancel}>
         <div style={{ display: 'grid', gap: 8 }}>
           {KINDS.map(k => (
-            <button key={k.kind} type="button" onClick={() => setKind(k.kind)} style={{
+            <button key={k.kind} type="button" style={{
               display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'left', padding: 12,
               border: `1px solid ${C.border}`, borderRadius: 12, background: C.bg, cursor: 'pointer', font: 'inherit',
-            }}>
+            }} onClick={() => (k.kind === 'circles'
+              // Their own circles — nothing to fill in, it follows them.
+              ? onAdd({ kind: 'circles', label: 'People in their circles' })
+              : setKind(k.kind))}>
               <k.icon size={20} color={k.kind === 'never' ? '#a50e0e' : C.activeText} style={{ marginTop: 1, flexShrink: 0 }} />
               <span>
                 <span style={{ display: 'block', fontSize: 14, fontWeight: 500 }}>{k.title}</span>

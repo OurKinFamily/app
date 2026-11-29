@@ -53,7 +53,7 @@ export function PersonHero({ person, photos, isAdmin, onPickAvatar }) {
     stats.videos > 0 && { label: 'Videos', value: stats.videos },
     stats.ancestors > 0 && { label: 'Ancestors', value: stats.ancestors, to: 'ancestry' },
     stats.collections > 0 && { label: 'Collections', value: stats.collections, to: 'scrapbook' },
-    stats.groups > 0 && { label: 'Groups', value: stats.groups, to: 'circles' },
+    stats.groups > 0 && { label: 'Circles', value: stats.groups, to: 'circles' },
   ].filter(Boolean) : []
 
   return (

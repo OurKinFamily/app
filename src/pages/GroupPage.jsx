@@ -58,7 +58,7 @@ export function GroupPage() {
   return (
     <div>
       <Link
-        to="/groups"
+        to="/circles"
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 3,
           fontSize: 12.5, color: C.muted, textDecoration: 'none',
@@ -94,7 +94,7 @@ export function GroupPage() {
               detail="The people stay; only the circle and who was in it go."
               align="right"
               onCancel={() => setConfirming(false)}
-              onConfirm={async () => { await group.remove(); navigate('/groups') }}
+              onConfirm={async () => { await group.remove(); navigate('/circles') }}
             />
           )}
         </span>

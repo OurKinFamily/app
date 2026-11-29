@@ -62,7 +62,7 @@ export function PersonSummary({ personId }) {
     stats.collections > 0 && {
       label: 'Collections', value: stats.collections, to: 'scrapbook',
     },
-    stats.groups > 0 && { label: 'Groups', value: stats.groups, to: 'circles' },
+    stats.groups > 0 && { label: 'Circles', value: stats.groups, to: 'circles' },
   ].filter(Boolean)
 
   return (
