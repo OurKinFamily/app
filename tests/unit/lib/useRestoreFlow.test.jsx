@@ -41,17 +41,17 @@ describe('useRestoreFlow', () => {
 
   describe('when the restoration fails', () => {
     // The pipeline's own words, tidied where they are known to be cryptic.
-    it('explains an out-of-memory in terms of what to do about it', async () => {
+    it('explains an out-of-memory plainly, and that it can be tried again', async () => {
       const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error('CUDA out of memory')) })
       await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toMatch(/graphics card ran out of memory/)
-      expect(s.result.current.error).toMatch(/Ollama/)
+      expect(s.result.current.error).toMatch(/too large or too detailed/)
+      expect(s.result.current.error).toMatch(/try again later/)
     })
 
     it('explains an empty result the same way', async () => {
       const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error('no output file')) })
       await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toMatch(/produced nothing/)
+      expect(s.result.current.error).toMatch(/too large or too detailed/)
     })
 
     it('passes anything else along as it came', async () => {
@@ -63,7 +63,7 @@ describe('useRestoreFlow', () => {
     it('says something when the failure carries no words at all', async () => {
       const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error()) })
       await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toBe('The restoration failed.')
+      expect(s.result.current.error).toBe('The repair didn’t work.')
     })
 
     it('leaves no half-preview behind', async () => {

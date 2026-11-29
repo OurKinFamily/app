@@ -193,6 +193,7 @@ export function MediaDetail({
             onRotate={edits.rotate}
             onStartCrop={edits.startCrop}
             onRestore={edits.restore}
+            repair={detailData?.repair}
             onTone={edits.tone}
             onCrop={edits.crop}
             onDownload={onDownload}

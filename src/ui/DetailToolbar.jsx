@@ -15,6 +15,7 @@ import { ConfirmPopover } from './ConfirmPopover'
 export function DetailToolbar({
   item, wide, favourited, showInfo, confirmDelete,
   onClose, onToggleFavourite, onAddToAlbum, onRotate, onStartCrop, onCrop, onRestore, onTone,
+  repair,
   onDownload, onDelete, onConfirmDelete, onToggleInfo,
 }) {
   return (
@@ -59,7 +60,11 @@ export function DetailToolbar({
             </Action>
           )}
           {onRestore && !item.is_video && (
-            <Action label="Restore" onClick={onRestore}>
+            // Repair: scratch and dust removal, for scanned prints of a size
+            // the graphics card can hold. `repair` (from the photo's detail)
+            // says whether it can run here and, if not, why.
+            <Action label="Repair" onClick={onRestore}
+                    disabled={repair && !repair.ok ? repair.reason : undefined}>
               <Sparkles size={17} />
             </Action>
           )}

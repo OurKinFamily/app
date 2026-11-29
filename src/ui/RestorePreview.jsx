@@ -22,13 +22,13 @@ export function RestorePreview({
       <div style={{ ...sheet, display: 'grid', placeItems: 'center', padding: 24 }}>
         <div style={{ maxWidth: '46ch', textAlign: 'center' }}>
           <p style={{ color: '#f28b82', fontSize: 14, margin: '0 0 6px' }}>
-            Could not restore this one
+            Couldn’t repair this one
           </p>
           <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 13, lineHeight: 1.5 }}>
             {error}
           </p>
           <p style={{ color: 'rgba(255,255,255,.45)', fontSize: 12, marginTop: 10 }}>
-            The photograph is untouched.
+            Your photo hasn’t been changed.
           </p>
           <button type="button" onClick={onDismissError} style={{ ...button(false), marginTop: 16 }}>
             Close
@@ -41,7 +41,7 @@ export function RestorePreview({
     return (
       <div style={{ ...sheet, display: 'grid', placeItems: 'center' }}>
         <p style={{ color: 'rgba(255,255,255,.8)', fontSize: 14 }}>
-          Restoring… this takes about fifteen seconds.
+          Repairing… this usually takes 15–60 seconds.
         </p>
       </div>
     )
