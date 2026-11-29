@@ -576,4 +576,5 @@ describe('api', () => {
       await expect(getPeople()).rejects.toThrow('offline')
     })
   })
+
 })

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { X, RotateCcw } from 'lucide-react'
 import { C } from './tokens'
+import { useCan, useIsAdmin } from '../contexts/MeContext'
 import { NO_FILTERS, CONFIDENCE_CHOICES, activeCount } from './galleryFilters'
 
 /**
@@ -58,6 +59,7 @@ function Choice({ label, options, value, onChange, hint }) {
 }
 
 export function GalleryFilterPanel({ open, filters, onChange, onClose, total }) {
+  const canSeeHidden = useCan('CAN_VIEW_HIDDEN_PHOTOS', useIsAdmin())
   const set = (k, v) => onChange({ ...filters, [k]: v })
   const n = activeCount(filters)
 
@@ -172,6 +174,22 @@ export function GalleryFilterPanel({ open, filters, onChange, onClose, total }) 
           ? 'Faces were found but nobody has been named yet.'
           : undefined}
       />
+
+      {/* Hidden is gallery clutter (screenshots, receipts, duplicates) set
+          aside. Only someone allowed to see it gets the choice. */}
+      {canSeeHidden && (
+        <Choice
+          label="Hidden photos"
+          options={[
+            { value: 'hide', label: 'Leave out' },
+            { value: 'show', label: 'Include' },
+            { value: 'only', label: 'Only hidden' },
+          ]}
+          value={filters.hidden}
+          onChange={v => set('hidden', v)}
+          hint={filters.hidden === 'only' ? 'Only what has been hidden — to find something to bring back.' : undefined}
+        />
+      )}
 
       {/* At the bottom, because reaching for it is the last thing you do —
           after reading what the filters did, not before. Only rendered when

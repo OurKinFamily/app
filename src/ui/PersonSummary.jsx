@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { C } from './tokens'
+import { useCan } from '../contexts/MeContext'
 
 /**
  * What the archive actually knows about somebody.
@@ -16,6 +17,7 @@ import { C } from './tokens'
  */
 export function PersonSummary({ personId }) {
   const [stats, setStats] = useState({ forId: null })
+  const canMap = useCan('CAN_VIEW_MAP')
 
   useEffect(() => {
     let alive = true
@@ -57,7 +59,8 @@ export function PersonSummary({ personId }) {
     { label: 'Photographs', value: stats.photos, detail: span, to: null },
     stats.videos > 0 && { label: 'Videos', value: stats.videos },
     stats.located > 0 && {
-      label: 'With a place', value: stats.located, to: 'travel',
+      // The count is still worth saying; the link goes to a map.
+      label: 'With a place', value: stats.located, to: canMap ? 'travel' : null,
     },
     stats.collections > 0 && {
       label: 'Collections', value: stats.collections, to: 'scrapbook',

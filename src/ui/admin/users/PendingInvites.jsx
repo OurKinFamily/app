@@ -1,5 +1,6 @@
 import { Mail } from 'lucide-react'
 import { C } from '../../tokens'
+import { timeAgo } from '../../../lib/timeAgo'
 import { Section, RoleChip, Pill } from './UserBits'
 import { card } from './userStyles'
 
@@ -28,7 +29,7 @@ export function PendingInvites({ invites }) {
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 500 }}>{inv.name}</div>
                 <div style={{ fontSize: 13, color: C.muted }}>
-                  {inv.email} · sent {inv.sent} by {inv.by}
+                  {inv.email} · sent {timeAgo(inv.sent).toLowerCase()} by {inv.by}
                 </div>
               </div>
             </div>

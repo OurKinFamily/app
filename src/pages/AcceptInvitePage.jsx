@@ -1,37 +1,58 @@
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { C } from '../ui/tokens'
-import { AuthShell, AuthField, PasswordField, AuthButton, TextLink } from '../ui/AuthShell'
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { AuthShell, AuthField, PasswordField, AuthButton, Notice, TextLink } from '../ui/AuthShell'
 import { PasswordRules, passwordOk } from '../ui/PasswordRules'
+import { LoadingDots } from '../ui/LoadingDots'
+import { C } from '../ui/tokens'
+import { readInvite, acceptInvite } from '../lib/auth'
 
 /**
  * Where an invitation link lands: say who asked you, then pick a password.
  *
- * Not wired yet. The invite below is a stand-in for what the api will return
- * for the token in the URL. `?state=expired` previews a used or cancelled one.
- * Invitations don't expire on a timer -- a cousin who opens the email in March
- * should still get in -- but each works once and can be cancelled.
+ * The invite is looked up by the token in the URL. A used or cancelled one
+ * gets the dead-link page. Invitations don't expire on a timer — a cousin who
+ * opens the email in March should still get in — but each works once.
  *
  * The email is shown but not editable — the invitation was for that address,
- * and it is what they'll sign in with, so it's worth seeing written down.
+ * and it's what they'll sign in with, so it's worth seeing written down.
+ * Accepting signs them straight in.
  */
-const SAMPLE_INVITE = { name: 'Patty', email: 'patty@example.com', invitedBy: 'Stephen' }
-
 export function AcceptInvitePage() {
-  const [params] = useSearchParams()
+  const { token } = useParams()
+  const [invite, setInvite] = useState(undefined)   // undefined = loading, null = dead link
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
 
-  if (params.get('state') === 'expired') return <LinkExpired kind="invitation" />
+  useEffect(() => {
+    let live = true
+    readInvite(token).then(res => { if (live) setInvite(res.ok ? res.data : null) })
+    return () => { live = false }
+  }, [token])
 
-  const invite = SAMPLE_INVITE
+  if (invite === undefined) return <AuthShell title="One moment…"><LoadingDots /></AuthShell>
+  if (invite === null) return <LinkExpired kind="invitation" />
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    const res = await acceptInvite(token, password)
+    if (res.ok) { window.location.assign('/'); return }
+    if (res.status === 404) { setInvite(null); return }
+    setError(res.error)
+    setBusy(false)
+  }
+
   return (
     <AuthShell
-      title={`Welcome, ${invite.name}`}
-      subtitle={`${invite.invitedBy} invited you to the family archive. Choose a password and you're in.`}
+      title={invite.name ? `Welcome, ${invite.name}` : 'Welcome'}
+      subtitle={`${invite.invited_by || 'The family'} invited you to the family archive. Choose a password and you're in.`}
       footer={<>Already set one up? <TextLink to="/auth/login">Sign in</TextLink></>}
     >
-      <form onSubmit={e => e.preventDefault()}>
+      {error && <Notice>{error}</Notice>}
+      <form onSubmit={submit}>
         <AuthField label="Your email" value={invite.email} readOnly
                    hint="You'll sign in with this." />
         <PasswordField label="Choose a password" autoComplete="new-password" autoFocus
@@ -39,7 +60,9 @@ export function AcceptInvitePage() {
         <PasswordField label="Type it again" autoComplete="new-password"
                        value={confirm} onChange={e => setConfirm(e.target.value)} />
         <PasswordRules password={password} confirm={confirm} />
-        <AuthButton disabled={!passwordOk(password, confirm)}>Create my account</AuthButton>
+        <AuthButton disabled={busy || !passwordOk(password, confirm)}>
+          {busy ? 'Setting up…' : 'Create my account'}
+        </AuthButton>
       </form>
     </AuthShell>
   )

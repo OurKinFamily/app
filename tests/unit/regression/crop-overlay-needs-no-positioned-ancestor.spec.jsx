@@ -8,8 +8,9 @@ import { MediaDetail } from '../../../src/ui/MediaDetail'
 // Crop does once pressed, so it says plainly that editing is allowed here.
 vi.mock('../../../src/contexts/MeContext', () => ({
   useCanEditMedia: () => true,
-  useMe: () => ({ isAdmin: true, canEditMedia: true, me: null, loading: false }),
+  useMe: () => ({ isAdmin: true, canEditMedia: true, me: { can_edit_media: true }, loading: false }),
   useIsAdmin: () => true,
+  useCan: () => true,
 }))
 
 const item = {

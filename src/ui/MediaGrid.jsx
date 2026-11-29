@@ -208,7 +208,7 @@ export function MediaGrid({
             selectionMode={selectionMode}
             onOpen={handleOpen}
             onToggleSelect={handleToggleSelect}
-            onToggleFavourite={handleFavourite}
+            onToggleFavourite={onToggleFavourite ? handleFavourite : undefined}
             onLongPress={onRequestSelectionMode}
           />
         ))}

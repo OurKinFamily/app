@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { C } from './tokens'
+import { VISIBILITIES, visibilityOf } from '../lib/albumVisibility'
 
 /**
  * Making or renaming an album.
@@ -19,11 +20,12 @@ const field = {
   boxSizing: 'border-box',
 }
 
-export function NewAlbumDialog({ album, onClose, onCreated }) {
+export function NewAlbumDialog({ album, onClose, onCreated, canRename = true, canShare = true }) {
   const editing = !!album
   const [name, setName] = useState(album?.name || '')
   const [description, setDescription] = useState(album?.description || '')
-  const [isPrivate, setIsPrivate] = useState(!!album?.is_private)
+  // New albums start private — a draft until its maker shares it.
+  const [visibility, setVisibility] = useState(album ? visibilityOf(album) : 'private')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const firstField = useRef(null)
@@ -46,16 +48,17 @@ export function NewAlbumDialog({ album, onClose, onCreated }) {
       const res = await fetch(editing ? `/api/albums/${album.id}` : '/api/albums/', {
         method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
+        // Only what this person may change is sent: renaming and sharing are
+        // separate permissions (the api checks both).
         body: JSON.stringify({
-          name: name.trim(),
-          description: description.trim() || null,
-          is_private: isPrivate,
+          ...(canRename || !editing ? { name: name.trim(), description: description.trim() || null } : {}),
+          ...(canShare || !editing ? { visibility } : {}),
         }),
       })
       if (!res.ok) throw new Error(`${res.status}`)
       // PATCH answers 204, so there is no body to read on an edit.
       const saved = editing ? album : await res.json()
-      onCreated?.(saved.id, { name: name.trim(), description: description.trim() || null, is_private: isPrivate })
+      onCreated?.(saved.id, { name: name.trim(), description: description.trim() || null, visibility })
       onClose?.()
     } catch {
       // Say so rather than closing on a failure: an album that silently was
@@ -98,6 +101,7 @@ export function NewAlbumDialog({ album, onClose, onCreated }) {
           <input
             ref={firstField}
             value={name}
+            disabled={editing && !canRename}
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Christmas 2024"
             style={{ ...field, marginTop: 4 }}
@@ -108,21 +112,26 @@ export function NewAlbumDialog({ album, onClose, onCreated }) {
           Description
           <input
             value={description}
+            disabled={editing && !canRename}
             onChange={e => setDescription(e.target.value)}
             placeholder="Optional"
             style={{ ...field, marginTop: 4 }}
           />
         </label>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <input
-            type="checkbox"
-            checked={isPrivate}
-            onChange={e => setIsPrivate(e.target.checked)}
-            style={{ width: 15, height: 15, accentColor: C.activeText, cursor: 'pointer' }}
-          />
-          Private — only you can see it
-        </label>
+        {(canShare || !editing) && (
+          <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <legend style={{ fontSize: 12, color: C.muted, padding: 0, marginBottom: 4 }}>Who can see it</legend>
+            {VISIBILITIES.map(v => (
+              <label key={v.value} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                <input type="radio" name="visibility" value={v.value}
+                  checked={visibility === v.value} onChange={() => setVisibility(v.value)}
+                  style={{ width: 15, height: 15, accentColor: C.activeText, cursor: 'pointer' }} />
+                <span><b style={{ fontWeight: 500 }}>{v.label}</b> <span style={{ color: C.muted }}>— {v.detail}</span></span>
+              </label>
+            ))}
+          </fieldset>
+        )}
 
         {error && <p style={{ color: '#c5221f', fontSize: 12, margin: 0 }}>{error}</p>}
 

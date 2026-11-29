@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Album, Lock, Plus } from 'lucide-react'
+import { Album, Lock, Plus, Users } from 'lucide-react'
 import { CollectionCard } from '../ui/CollectionCard'
 import { NewAlbumDialog } from '../ui/NewAlbumDialog'
 import { LoadingDots } from '../ui/LoadingDots'
 import { C } from '../ui/tokens'
+import { useAlbumPermissions } from '../lib/useAlbumPermissions'
+import { useMe } from '../contexts/MeContext'
+import { visibilityOf } from '../lib/albumVisibility'
 import { albumSubtitle, kindLabel, kindBadge } from '../lib/albumKind'
 
 /**
@@ -25,6 +28,8 @@ export function AlbumsPage() {
   const navigate = useNavigate()
   const [albums, setAlbums] = useState(null)
   const [creating, setCreating] = useState(false)
+  const may = useAlbumPermissions(null)
+  const myId = useMe().me?.person?.id
   const [kind, setKind] = useState(null)        // null = everything
 
   const load = useCallback(() => {
@@ -57,7 +62,7 @@ export function AlbumsPage() {
           <span style={{ fontSize: 13, color: C.muted }}>{shown?.length ?? albums.length}</span>
         )}
         <div style={{ flex: 1 }} />
-        <button
+        {may.create && <button
           type="button"
           onClick={() => setCreating(true)}
           style={{
@@ -68,7 +73,7 @@ export function AlbumsPage() {
           }}
         >
           <Plus size={15} /> New album
-        </button>
+        </button>}
       </div>
 
       {kinds.length > 1 && (
@@ -91,28 +96,25 @@ export function AlbumsPage() {
         </p>
       )}
 
-      {shown?.length > 0 && (
-        <div style={{
-          display: 'grid', gap: 20,
-          gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-        }}>
-          {shown.map(a => (
-            <CollectionCard
-              key={a.id}
-              title={a.name}
-              subtitle={albumSubtitle(a)}
-              badge={kindBadge(a.kind)}
-              description={a.description}
-              count={a.item_count}
-              countLabel="photo"
-              cover={a.cover_path ? mediumUrl(a.cover_path) : null}
-              coverAlt=""
-              icon={a.is_private ? Lock : Album}
-              onClick={() => navigate(`/albums/${a.id}`)}
-            />
-          ))}
-        </div>
-      )}
+      {shown?.length > 0 && (() => {
+        // Whose they are. Only the owner ever sees someone else's private
+        // album, so that pile gets its own heading rather than passing as
+        // "shared" — and is simply absent for everyone else.
+        const yours = shown.filter(a => a.created_by_id === myId)
+        const others = shown.filter(a => a.created_by_id !== myId)
+        const open = card => navigate(`/albums/${card.id}`)
+        return (
+          <>
+            <AlbumSection title="Yours" albums={yours} onOpen={open}
+              empty={may.create ? 'Nothing yet. “New album” starts one — it stays private until you share it.' : null} />
+            <AlbumSection title="Shared with you" albums={others.filter(a => visibilityOf(a) !== 'private')} onOpen={open}
+              empty="Nobody has shared an album yet." />
+            {/* Owner's view only: nobody else is ever sent another person's private album. */}
+            <AlbumSection title="Others’ albums" note="private to whoever made them — only you can see these"
+              albums={others.filter(a => visibilityOf(a) === 'private')} onOpen={open} />
+          </>
+        )
+      })()}
 
       {creating && (
         <NewAlbumDialog
@@ -121,6 +123,41 @@ export function AlbumsPage() {
         />
       )}
     </div>
+  )
+}
+
+/** A heading and its albums. With nothing in it: its EMPTY line, or nothing at all. */
+function AlbumSection({ title, note, albums, onOpen, empty }) {
+  if (!albums.length && !empty) return null
+  return (
+    <section style={{ marginBottom: 32 }}>
+      <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 12px', display: 'flex', gap: 8, alignItems: 'baseline' }}>
+        {title}
+        <span style={{ fontSize: 13, fontWeight: 400, color: C.muted }}>{albums.length}</span>
+        {note && <span style={{ fontSize: 12.5, fontWeight: 400, color: C.muted }}>· {note}</span>}
+      </h2>
+      {albums.length === 0
+        ? <p style={{ color: C.muted, fontSize: 13.5, margin: 0 }}>{empty}</p>
+        : (
+          <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+            {albums.map(a => (
+              <CollectionCard
+                key={a.id}
+                title={a.name}
+                subtitle={albumSubtitle(a)}
+                badge={kindBadge(a.kind)}
+                description={a.description}
+                count={a.item_count}
+                countLabel="photo"
+                cover={a.cover_path ? mediumUrl(a.cover_path) : null}
+                coverAlt=""
+                icon={{ private: Lock, shared: Users, public: Album }[visibilityOf(a)]}
+                onClick={() => onOpen(a)}
+              />
+            ))}
+          </div>
+        )}
+    </section>
   )
 }
 

@@ -162,7 +162,7 @@ export function FaceAssigner({ face, onAssign, onCreate, onClose, onOutside }) {
 
       {/* Always offered, not just when the search comes up empty: the name you
           are about to type may match somebody else's spelling by accident. */}
-      {q.length >= 2 && !searching && (
+      {onCreate && q.length >= 2 && !searching && (
         <button
           type="button"
           disabled={busy}

@@ -6,13 +6,14 @@ import { FaceBoxes } from './FaceBoxes'
 import { C } from './tokens'
 import { CropOverlay } from './CropOverlay'
 import { RestorePreview } from './RestorePreview'
-import { OriginalToggle } from './OriginalToggle'
+import { HiddenBadge, OriginalToggle } from './OriginalToggle'
 import { ToneEditor } from './ToneEditor'
 import { useEditFlow } from '../lib/useEditFlow'
 import { applyCrop } from '../lib/applyCrop'
 import { useRestoreFlow } from '../lib/useRestoreFlow'
 import { facesFrom } from '../lib/facesFrom'
-import { useCanEditMedia } from '../contexts/MeContext'
+import { useCan } from '../contexts/MeContext'
+import { usePictureEdits } from '../lib/usePictureEdits'
 import { useLightboxKeys } from '../lib/useLightboxKeys'
 import { useScrollLock } from '../lib/useScrollLock'
 import { DetailToolbar } from './DetailToolbar'
@@ -47,19 +48,15 @@ export function MediaDetail({
   // result probably should not offer delete.
   favourited = false,
   onToggleFavourite,
-  onRotate,
-  onCrop,
-  onTone,
-  onRestorePreview,
-  onRestoreDiscard,
-  onRestoreApply,
-  onDownload,
-  onDelete,
+  onRotate, onCrop, onTone, onBackToOriginal,
+  onRestorePreview, onRestoreDiscard, onRestoreApply,
+  onDownload, onDelete, onHide,
   onAddToAlbum,
   onShowInfo,
   detail,                  // supplied by the style guide; otherwise fetched
   onRedate,
   onRelocate,
+  onDescribe,
   // Anything that changes who is in the photograph. Bumped revision after.
   onAssignFace, onCreatePerson, onDismissFace, onUnassignFace, onRejectGuess,
   onPrev,
@@ -68,7 +65,8 @@ export function MediaDetail({
   hasNext = false,
 }) {
   const wide = useIsWide()
-  const canEdit = useCanEditMedia()
+  const may = usePictureEdits()   // which picture tools, by flag (and writable)
+  const canFaces = useCan('CAN_VIEW_FACES')   // the boxes say who is where
   // Open by default: in a family archive the facts are half the point, and
   // hiding them behind a button means they are rarely looked at.
   const [showInfo, setShowInfo] = useState(true)
@@ -94,7 +92,10 @@ export function MediaDetail({
   // face does not change the file, so there is no version to key on — without
   // this the panel showed the face as unidentified until a reload.
   const [revision, setRevision] = useState(0)
-  const afterFaceChange = fn => fn && (async (...args) => {
+  // Anything that changes what the info panel shows — who is in it, when,
+  // where, what it says — refetches the detail afterwards. Date, place and
+  // caption didn't, so an edit looked unsaved until the page was reloaded.
+  const afterChange = fn => fn && (async (...args) => {
     await fn(...args)
     setRevision(r => r + 1)
   })
@@ -103,7 +104,7 @@ export function MediaDetail({
   // what came off the scanner — the restoration is a machine's work, and this
   // is the only place that says so.
   const [showOriginal, setShowOriginal] = useState(false)
-  const tone = useEditFlow(onTone, item)
+  const tone = useEditFlow(afterChange(onTone), item)
   const originalUrl = detailData?.original_url
 
   const restore = useRestoreFlow({
@@ -124,14 +125,15 @@ export function MediaDetail({
   // invites the question "why" whose answer is a mount flag nobody should have
   // to know about. Favouriting, albums, dates and descriptions all live in the
   // graph, so they stay.
-  const edits = canEdit ? {
-    rotate: onRotate,
-    startCrop: () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) },
-    restore: onRestorePreview && restore.start,
-    tone: onTone && tone.open,
-    crop: onCrop,
-    remove: onDelete,
-  } : {}
+  const edits = {
+    rotate: may.rotate ? afterChange(onRotate) : undefined,
+    startCrop: may.crop ? () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) } : undefined,
+    restore: may.repair ? onRestorePreview && restore.start : undefined,
+    tone: may.tone ? onTone && tone.open : undefined,
+    crop: may.crop ? afterChange(onCrop) : undefined,
+    remove: may.remove ? onDelete : undefined,
+    original: may.original ? onBackToOriginal : undefined,
+  }
 
   return (
     <div
@@ -192,6 +194,7 @@ export function MediaDetail({
             onRotate={edits.rotate}
             onStartCrop={edits.startCrop}
             onRestore={edits.restore}
+            repair={detailData?.repair} hidden={detailData?.hidden} onHide={afterChange(onHide)}
             onTone={edits.tone}
             onCrop={edits.crop}
             onDownload={onDownload}
@@ -268,14 +271,17 @@ export function MediaDetail({
 
         {/* Over the photograph, inside the same box, so the coordinates line
             up without any extra offset maths. */}
-        {originalUrl && !crop && (
-          <OriginalToggle
-            showing={showOriginal}
-            onToggle={() => setShowOriginal(v => !v)}
-          />
-        )}
+        {!crop && detailData?.hidden && <HiddenBadge />}
+        {originalUrl && !crop && <OriginalToggle
+          showing={showOriginal}
+          onToggle={() => setShowOriginal(v => !v)}
+          onUseOriginal={edits.original && afterChange(async () => {
+            await edits.original(item); setShowOriginal(false)
+          })}
+        />}
 
-        {!crop && <FaceBoxes
+        {/* Not over the original: the boxes belong to the edited picture. */}
+        {!crop && canFaces && !showOriginal && <FaceBoxes
           imgRef={imgRef}
           faces={faces}
           hovered={hoveredFace}
@@ -300,13 +306,16 @@ export function MediaDetail({
           onDetail={setDetailData}
           hoveredFace={hoveredFace}
           onHoverFace={setHoveredFace}
-          onRedate={onRedate}
-          onRelocate={onRelocate}
-          onAssignFace={afterFaceChange(onAssignFace)}
-          onCreatePerson={afterFaceChange(onCreatePerson)}
-          onDismissFace={afterFaceChange(onDismissFace)}
-          onUnassignFace={afterFaceChange(onUnassignFace)}
-          onRejectGuess={afterFaceChange(onRejectGuess)}
+          onRedate={afterChange(onRedate)}
+          onRelocate={afterChange(onRelocate)}
+          // Passed straight through, at last: it arrived here and stopped, so
+          // the caption field saved to nobody and said nothing.
+          onDescribe={afterChange(onDescribe)}
+          onAssignFace={afterChange(onAssignFace)}
+          onCreatePerson={afterChange(onCreatePerson)}
+          onDismissFace={afterChange(onDismissFace)}
+          onUnassignFace={afterChange(onUnassignFace)}
+          onRejectGuess={afterChange(onRejectGuess)}
           revision={revision}
           naming={namingFace}
           onNaming={setNamingFace}

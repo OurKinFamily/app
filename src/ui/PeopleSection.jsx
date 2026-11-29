@@ -19,6 +19,8 @@ import { ConfirmPopover } from './ConfirmPopover'
 export function PeopleSection({
   detail: d, takenAt, hovered, onHover, canEdit, onUnassignFace,
   onAssignFace, onCreatePerson, onDismissFace, onRejectGuess, naming, onNaming,
+  // One permission per button (decided 2026-11-29). canEdit = may name faces.
+  may = {},
 }) {
   const [dismissing, setDismissing] = useState(null)
   // Badges appear on the face you are pointing at, not on every face at once —
@@ -48,12 +50,16 @@ export function PeopleSection({
             >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Link
-              to={p.id ? `/people/${p.id}` : '#'}
+              // A person's page needs CAN_VIEW_PEOPLE, and the person must be
+              // in the viewer's scope (`linkable: false` from the api) —
+              // otherwise the name is just a name, not a link to a page that
+              // would refuse them.
+              to={p.id && may.seePeople !== false && p.linkable !== false ? `/people/${p.id}` : '#'}
               // The face in front of you is one moment of a person; the page
               // behind the name is the rest of them. Not wrapping the crop
               // too: clicking a face means "who is this", which the pencil
               // already answers.
-              onClick={e => { if (!p.id) e.preventDefault() }}
+              onClick={e => { if (!p.id || may.seePeople === false || p.linkable === false) e.preventDefault() }}
               // flex 1 so the name takes the row and the × is pushed to the
               // far edge, well away from what you are actually aiming at.
               style={{
@@ -78,7 +84,7 @@ export function PeopleSection({
 
             {/* Taking a name off. Not a deletion — the face goes back to the
                 unassigned faces below, ready to be given the right name. */}
-            {canEdit && onUnassignFace && p.id && (
+            {may.untag?.(p) && onUnassignFace && p.id && (
               <button
                 type="button"
                 onClick={() => p.face_indexes.forEach(
@@ -136,7 +142,7 @@ export function PeopleSection({
                   A family archive is full of strangers in the background, and
                   every one of them otherwise sits in the tagging queue for
                   ever, making the real work look endless. */}
-              {canEdit && activeFace === f.face_index && (
+              {may.dismiss && activeFace === f.face_index && (
                 <span
                   role="button"
                   tabIndex={0}
@@ -226,14 +232,24 @@ export function PeopleSection({
               }}
             >
               <Face src={f.crop_url} dim />
+              {/* Bring a dismissed face back into the "still to name" pile. */}
+              {may.dismiss && hovered === f.face_index && (
+                <span role="button" tabIndex={0} aria-label="Bring this face back"
+                  title="Dismissed earlier — bring it back"
+                  onClick={e => { e.stopPropagation(); onDismissFace?.(f, true) }}
+                  style={{ position: 'absolute', top: -6, left: -6, width: 18, height: 18, borderRadius: '50%',
+                           display: 'grid', placeItems: 'center', background: C.bg, color: C.text,
+                           border: `1px solid ${C.border}`, fontSize: 11, cursor: 'pointer' }}>↩</span>
+              )}
             </button>
           ))}
         </div>
       )}
 
       {/* Under the faces: a guess is only worth answering once you have seen
-          the crop it is about. Editors only — it writes on one click. */}
-      {canEdit && (
+          the crop it is about. Seeing it, saying yes and saying no are each
+          their own permission; yes is checked by the api to be the guess. */}
+      {may.seeGuesses && (
         <FaceGuess
           // Which photograph these questions belong to: the component stays
           // mounted while you page through with the chevrons.
@@ -242,16 +258,16 @@ export function PeopleSection({
           // A grouped question covers every frame of that person in this
           // file. One at a time rather than all at once: a bulk of parallel
           // assigns has stampeded the Neo4j pool before.
-          onConfirm={async (g, personId) => {
+          onConfirm={may.confirm ? async (g, personId) => {
             for (const fi of g.face_indexes) {
-              await onAssignFace?.({ face_index: fi }, { id: personId })
+              await onAssignFace?.({ face_index: fi }, { id: personId }, { viaGuess: true })
             }
-          }}
-          onReject={async (g, personId) => {
+          } : undefined}
+          onReject={may.reject ? async (g, personId) => {
             for (const fi of g.face_indexes) {
               await onRejectGuess?.({ face_index: fi }, personId)
             }
-          }}
+          } : undefined}
         />
       )}
 

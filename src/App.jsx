@@ -4,10 +4,12 @@ import { ToastProvider } from './components/Toast'
 import { ApiErrorToasts } from './components/ApiErrorToasts'
 import { MeProvider } from './contexts/MeContext'
 import { AdminOnly } from './components/AdminOnly'
+import { Can, NotOpen } from './components/Can'
 import { GalleryOnly } from './components/GalleryOnly'
 import { Layout } from './layouts/Layout'
 import { GalleryPage } from './pages/GalleryPage'
 import { FavoritesPage } from './pages/FavoritesPage'
+import { CirclePhotosPage } from './pages/CirclePhotosPage'
 import { AlbumsPage } from './pages/AlbumsPage'
 import { AlbumPage } from './pages/AlbumPage'
 import { PeoplePage } from './pages/PeoplePage'
@@ -22,6 +24,9 @@ import { PersonTimeline } from './pages/PersonTimeline'
 import { PersonAncestry } from './pages/PersonAncestry'
 import { PersonScrapbook } from './pages/PersonScrapbook'
 import { PersonTravel } from './pages/PersonTravel'
+import { PersonFavorites } from './pages/PersonFavorites'
+import { HiddenPage } from './pages/HiddenPage'
+import { TrashPage } from './pages/TrashPage'
 import { AssignedFaces } from './pages/AssignedFaces'
 import { GroupsPage } from './pages/GroupsPage'
 import { FaceSuggestions } from './pages/FaceSuggestions'
@@ -53,6 +58,7 @@ import { RolePage } from './pages/RolePage'
 import { RolesPage } from './pages/RolesPage'
 import { UserActivity } from './pages/UserActivity'
 import { UserPermissions } from './pages/UserPermissions'
+import { UserScope } from './pages/UserScope'
 import { UserEdits } from './pages/UserEdits'
 import './index.css'
 
@@ -133,7 +139,10 @@ export default function App() {
                   <Route path="ancestry" element={<PersonAncestry />} />
                   <Route path="scrapbook" element={<PersonScrapbook />} />
                   <Route path="scrapbook/:collectionId" element={<PersonScrapbook />} />
-                  <Route path="travel" element={<PersonTravel />} />
+                  <Route path="travel" element={<Can flag="CAN_VIEW_MAP" fallback={<NotOpen what="Maps" />}><PersonTravel /></Can>} />
+                  <Route path="favorites" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><PersonFavorites /></Can>}>
+                    <Route path="photo/*" element={null} />
+                  </Route>
                 </Route>
                 <Route path="/biographies" element={<BiographiesPage />} />
                 <Route path="/scrapbook" element={<ScrapbookPage />} />
@@ -142,20 +151,20 @@ export default function App() {
                 <Route path="/albums/:id" element={<AlbumPage />}>
                   <Route path="photo/*" element={null} />
                 </Route>
-                <Route path="/favorites" element={<FavoritesPage />}>
+                <Route path="/favorites" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><FavoritesPage /></Can>}>
                   <Route path="photo/*" element={null} />
                 </Route>
-                <Route path="/search" element={<SearchPage />} />
+                <Route path="/search" element={<Can flag="CAN_SEARCH" fallback={<NotOpen what="Search" are="isn't" />}><SearchPage /></Can>} />
 
                 {/* The whole archive at once, and the ways into it. Owner and Cayce
                     only — everybody else is shown the people they know rather than
                     150,000 unsorted files. */}
                 <Route element={<GalleryOnly />}>
-                  <Route path="/" element={<GalleryPage />}>
+                  <Route path="/" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><GalleryPage /></Can>}>
                     <Route path="photo/*" element={null} />
                   </Route>
-                  <Route path="/places" element={<PlacesPage />} />
-                  <Route path="/upload" element={<UploadPage />} />
+                  <Route path="/places" element={<Can flag="CAN_VIEW_MAP" fallback={<NotOpen what="Maps" />}><PlacesPage /></Can>} />
+                  <Route path="/upload" element={<Can flag="CAN_UPLOAD" fallback={<NotOpen what="Uploading" are="isn't" />}><UploadPage /></Can>} />
                 </Route>
 
                 {/* Back of house: the work of turning a pile of files into an archive.
@@ -167,6 +176,9 @@ export default function App() {
                   <Route path="/faces/similar" element={<SimilarFaces />} />
                   <Route path="/circles" element={<GroupsPage />} />
                   <Route path="/circles/:id" element={<GroupPage />} />
+                  <Route path="/circles/:id/photos" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><CirclePhotosPage /></Can>}>
+                    <Route path="photo/*" element={null} />
+                  </Route>
                   <Route path="/suggestions" element={<SuggestionsPage />} />
                   <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
                   <Route path="/admin/overview" element={<OverviewPage />} />
@@ -174,10 +186,15 @@ export default function App() {
                   <Route path="/admin/health" element={<HealthPage />} />
                   <Route path="/admin/mosaic" element={<MosaicPage />} />
                   <Route path="/admin/jobs" element={<JobsPage />} />
+                  <Route path="/admin/trash" element={<TrashPage />} />
+                  <Route path="/admin/hidden" element={<HiddenPage />}>
+                    <Route path="photo/*" element={null} />
+                  </Route>
                   <Route path="/admin/users" element={<UsersPage />} />
                   <Route path="/admin/users/:id" element={<UserPage />}>
                     <Route index element={<Navigate to="activity" replace />} />
                     <Route path="activity" element={<UserActivity />} />
+                    <Route path="scope" element={<UserScope />} />
                     <Route path="permissions" element={<UserPermissions />} />
                     <Route path="edits" element={<UserEdits />} />
                   </Route>

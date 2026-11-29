@@ -4,7 +4,7 @@ import { FamilyOutline, PillRow } from '../ui/FamilyOutline'
 import { useFamilyOutline } from '../lib/useFamilyOutline'
 import { LoadingDots } from '../ui/LoadingDots'
 import { AddRelativeModal } from '../components/AddRelativeModal'
-import { useIsAdmin } from '../contexts/MeContext'
+import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from '../ui/tokens'
 
 /**
@@ -21,7 +21,7 @@ import { C } from '../ui/tokens'
  */
 export function PersonAncestry() {
   const { person, relatives, reloadRelatives } = useOutletContext()
-  const isAdmin = useIsAdmin()
+  const may = usePersonPermissions()
   const [adding, setAdding] = useState(null)
   const outline = useFamilyOutline(person, relatives)
 
@@ -50,7 +50,7 @@ export function PersonAncestry() {
               </h2>
               <PillRow
                 people={outline.spouses}
-                canEdit={isAdmin}
+                canEdit={may.relationships}
                 onRemove={p => remove(p.id, p.removableAs)}
               />
             </section>
@@ -59,7 +59,7 @@ export function PersonAncestry() {
           <section>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <h2 style={heading}>Children</h2>
-              {isAdmin && (
+              {may.relationships && (
                 <button
                   type="button"
                   onClick={() => setAdding({
@@ -78,7 +78,7 @@ export function PersonAncestry() {
               ? (
                 <PillRow
                   people={outline.children}
-                  canEdit={isAdmin}
+                  canEdit={may.relationships}
                   onRemove={p => remove(p.id, p.removableAs)}
                 />
               )
@@ -99,7 +99,7 @@ export function PersonAncestry() {
               </h2>
               <PillRow
                 people={outline.siblings}
-                canEdit={isAdmin}
+                canEdit={may.relationships}
                 onRemove={p => remove(p.id, p.removableAs)}
               />
             </section>
@@ -108,7 +108,7 @@ export function PersonAncestry() {
           <section>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <h2 style={heading}>Ancestors</h2>
-              {isAdmin && (
+              {may.relationships && (
                 <button
                   type="button"
                   onClick={() => setAdding({
@@ -124,7 +124,7 @@ export function PersonAncestry() {
               root={{ slot: 1 }}
               childrenOf={outline.parentsOf}
               emptyLabel="No parents recorded yet."
-              canEdit={isAdmin}
+              canEdit={may.relationships}
               onAdd={() => setAdding({
                 type: 'parent', personId: person.id, parentIds: [], spouses: [],
               })}
@@ -136,6 +136,7 @@ export function PersonAncestry() {
 
       {adding && (
         <AddRelativeModal
+          canCreate={may.add}
           action={adding}
           onClose={() => setAdding(null)}
           onSuccess={() => { setAdding(null); reloadRelatives() }}

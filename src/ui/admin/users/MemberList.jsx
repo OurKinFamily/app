@@ -1,6 +1,8 @@
 import { ChevronRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../../Avatar'
+import { mediaUrl } from '../../../lib/media'
+import { timeAgo } from '../../../lib/timeAgo'
 import { C } from '../../tokens'
 import { Section, RoleChip, OwnerBadge } from './UserBits'
 import { card } from './userStyles'
@@ -32,7 +34,7 @@ export function MemberList({ users }) {
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap',
                           alignItems: 'center', gap: '6px 16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 260px', minWidth: 0 }}>
-              <Avatar name={u.name} size={36} />
+              <Avatar name={u.name} src={u.avatar ? mediaUrl(u.avatar) : null} size={36} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 500, display: 'flex', gap: 8, alignItems: 'center' }}>
                   {u.name}
@@ -51,12 +53,9 @@ export function MemberList({ users }) {
             <div style={{ flex: '0 0 110px', fontSize: 13, color: C.muted }}>
               {u.status === 'disabled'
                 ? <span style={{ color: '#a50e0e' }}>Disabled</span>
-                : <>Seen {u.lastSeen.toLowerCase()}</>}
+                : <>Seen {timeAgo(u.last_seen).toLowerCase()}</>}
             </div>
 
-            <div style={{ flex: '0 0 80px', fontSize: 13, color: C.muted, textAlign: 'right' }}>
-              {u.edits.toLocaleString()} edits
-            </div>
             </div>
 
             <ChevronRight size={18} color={C.muted} style={{ flexShrink: 0 }} />

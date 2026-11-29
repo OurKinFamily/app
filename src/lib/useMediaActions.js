@@ -30,16 +30,22 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     })
   }, [])
 
-  const assignFace = useCallback(async (face, person) => {
-    await fetch('/api/faces/search/assign', {
+  // Face actions go to /face-tags (api app/routers/face_tags.py): each its
+  // own permission, each recorded with an undo. `viaGuess` says this is a
+  // "yes" to the recognizer's own suggestion — allowed to someone who may
+  // confirm guesses but not tag freely, and checked by the api.
+  const faceCall = useCallback(async (what, body) => {
+    const res = await fetch(`/api/face-tags/${what}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        person_id: person.id,
-        faces: [{ photo_path: openPath, face_index: face.face_index }],
-      }),
+      body: JSON.stringify({ photo_path: openPath, ...body }),
     })
+    if (!res.ok) throw new Error(`${res.status}`)
   }, [openPath])
+
+  const assignFace = useCallback((face, person, { viaGuess = false } = {}) => faceCall('tag', {
+    face_index: face.face_index, person_id: person.id, via_guess: viaGuess,
+  }), [faceCall])
 
   const createPerson = useCallback(async (face, name) => {
     // The trailing slash matters. FastAPI answers /people with a 307 to
@@ -56,41 +62,22 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     if (person?.id) await assignFace(face, person)
   }, [assignFace])
 
-  const unassignFace = useCallback(async person => {
-    const q = new URLSearchParams({
-      person_id: person.id,
-      photo_path: openPath,
-      face_index: person.face_index,
-    })
-    const res = await fetch(`/api/faces/assignment?${q}`, { method: 'DELETE' })
-    if (!res.ok) throw new Error(`${res.status}`)
-  }, [openPath])
+  const unassignFace = useCallback(person => faceCall('untag', {
+    face_index: person.face_index, person_id: person.id,
+  }), [faceCall])
 
   // "No, that isn't her." Recorded against the person rather than the face:
   // the face is still unnamed and might be somebody else, so dismissing it
   // outright would throw away a real question. The brain remembers the
   // rejection and stops offering that person for this face.
-  const rejectGuess = useCallback(async (face, personId) => {
-    const res = await fetch('/api/faces/reject', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        person_id: personId,
-        faces: [{ photo_path: openPath, face_index: face.face_index }],
-      }),
-    })
-    if (!res.ok) throw new Error(`${res.status}`)
-  }, [openPath])
+  const rejectGuess = useCallback((face, personId) => faceCall('reject', {
+    face_indexes: [face.face_index], person_id: personId,
+  }), [faceCall])
 
-  const dismissFace = useCallback(async face => {
-    await fetch('/api/faces/skip', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        faces: [{ photo_path: openPath, face_index: face.face_index }],
-      }),
-    })
-  }, [openPath])
+  // Dismiss a stranger's face — or, with bringBack, undo that.
+  const dismissFace = useCallback((face, bringBack = false) => faceCall(
+    bringBack ? 'undismiss' : 'dismiss', { face_indexes: [face.face_index] },
+  ), [faceCall])
 
   const rotate = useCallback(async item => {
     const res = await fetch(
@@ -105,6 +92,19 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     // served the same cached bytes.
     //
     // Rotating also swaps the dimensions, and the grid packs rows by aspect.
+    const { version, width, height } = await res.json()
+    onVersion(item.path, { version, width, height, aspect: width / height })
+  }, [onVersion])
+
+  // Every crop, light change and repair undone at once, from the original
+  // kept on the first of them. Comes back like a rotation: a new version for
+  // the URL, and the dimensions, which a crop had changed.
+  const backToOriginal = useCallback(async item => {
+    const res = await fetch(
+      `/api/gallery/media/original?path=${encodeURIComponent(item.path)}`,
+      { method: 'POST' },
+    )
+    if (!res.ok) return
     const { version, width, height } = await res.json()
     onVersion(item.path, { version, width, height, aspect: width / height })
   }, [onVersion])
@@ -190,17 +190,30 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     if (!advance?.(item.path)) close()
   }, [close, onRemoved, advance])
 
-  const download = useCallback(item => {
+  // Hidden is gallery clutter set aside. Returns whether it worked, so the
+  // page can take the tile away when its current view leaves hidden out.
+  const setHidden = useCallback(async (item, hidden) => {
+    const res = await fetch('/api/gallery/media/hidden', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: [item.path], hidden }),
+    })
+    return res.ok
+  }, [])
+
+  // 'original' (the real file) or 'share' (hidden details removed) — the
+  // api decides what each may have; the lightbox's menu only offers those.
+  const download = useCallback((item, kind = 'share') => {
     const a = document.createElement('a')
-    a.href = item.url
-    a.download = item.filename || ''
+    a.href = `/api/media/download/${kind}/${item.path}`
+    a.download = ''
     a.click()
   }, [])
 
   return {
     redate, relocate, assignFace, createPerson, dismissFace, unassignFace,
     rejectGuess,
-    rotate, crop, tone, describe, remove, download,
+    rotate, crop, tone, describe, remove, download, backToOriginal, setHidden,
     restorePreview, restoreDiscard, restoreApply,
   }
 }

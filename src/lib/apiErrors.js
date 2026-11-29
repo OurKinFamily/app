@@ -31,6 +31,7 @@ const AREAS = {
   media: 'that photograph', albums: 'albums', collections: 'scrapbooks',
   groups: 'groups', suggestions: 'suggestions', search: 'search',
   upload: 'the upload', admin: 'admin data', jobs: 'jobs', places: 'places',
+  me: 'your favorites',
 }
 
 const listeners = new Set()

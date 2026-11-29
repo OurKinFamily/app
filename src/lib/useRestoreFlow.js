@@ -53,14 +53,9 @@ export function useRestoreFlow({
 
 /** The pipeline's own words, tidied where they are known to be cryptic. */
 function readable(message = '') {
-  if (/out of memory/i.test(message)) {
-    return 'The graphics card ran out of memory. Large photographs need most '
-      + 'of it, so close anything else using the GPU (Ollama holds several '
-      + 'gigabytes while a model is loaded) and try again.'
+  if (/out of memory|no output|produced no/i.test(message)) {
+    return 'It may be too large or too detailed for the repair model, or the '
+      + 'graphics card was busy with something else. You can try again later.'
   }
-  if (/no output file/i.test(message)) {
-    return 'The restoration pipeline produced nothing. It usually means it ran '
-      + 'out of memory part-way through.'
-  }
-  return message || 'The restoration failed.'
+  return message || 'The repair didn’t work.'
 }

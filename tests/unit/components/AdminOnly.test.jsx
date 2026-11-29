@@ -14,8 +14,8 @@ vi.mock('../../../src/contexts/MeContext', () => ({
   homePath: () => '/gallery',
 }))
 
-function makeMe({ isAdmin = false, loading = false } = {}) {
-  return { isAdmin, loading }
+function makeMe({ isAdmin = false, loading = false, me = null } = {}) {
+  return { isAdmin, loading, me }
 }
 
 // Render AdminOnly as a route guard (layout route wrapping a child route).
@@ -84,5 +84,24 @@ describe('AdminOnly', () => {
       renderWithChildren({ isAdmin: true })
       expect(screen.getByText('child content')).toBeInTheDocument()
     })
+  })
+})
+
+describe('AdminOnly with a signed-in session', () => {
+  const session = isOwner => ({ me: { entitlements: {}, session: { is_owner: isOwner } } })
+
+  it('lets the route through — page entitlements decide at the Layout', () => {
+    renderAsRouteGuard(session(false))
+    expect(screen.getByText('admin content')).toBeInTheDocument()
+  })
+
+  it('shows admin-only bits inside a page to the owner', () => {
+    renderWithChildren(session(true))
+    expect(screen.getByText('child content')).toBeInTheDocument()
+  })
+
+  it('hides admin-only bits inside a page from everyone else', () => {
+    renderWithChildren(session(false))
+    expect(screen.queryByText('child content')).not.toBeInTheDocument()
   })
 })

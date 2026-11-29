@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Menu, Search, Upload } from 'lucide-react'
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { LogOut, Menu, Search, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
 import { useIsWide } from '../lib/useIsWide'
 import { NAV } from './nav'
+import { logout } from '../lib/auth'
+import { flagsFor, visiblePages } from '../lib/pages'
+import { can } from '../lib/can'
 
 /**
  * v2 app shell — light, Google Photos in feel.
@@ -54,11 +57,22 @@ function NavItem({ to, label, icon: Icon, end }) {
 export function Layout() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const { viewerPersonId, me, isAdmin, canEditMedia } = useMe()
+  const { viewerPersonId, me, isAdmin, canEditMedia, loading } = useMe()
+  const { pathname } = useLocation()
+  // Signed in with a session, page entitlements decide everything about the
+  // rail and every page — one CAN_OPEN_* flag per sidebar entry, sub-pages
+  // following their parent. Without one (Cloudflare Access, dev mode) the old
+  // email-based rules below still apply until Access is switched off.
+  const ents = me?.entitlements
+  // No search field at all for someone without CAN_SEARCH — not a disabled one.
+  const canSearch = can(me, 'CAN_SEARCH')
   // What this person is allowed to reach, so the rail shows only that. It
   // mirrors the route guards rather than reimplementing them: anything hidden
   // here would have bounced them anyway.
   const canSeeGallery = !!me?.can_see_gallery
+  // Upload (CAN_UPLOAD), where the archive can be written to. Before sessions:
+  // gallery viewers on a writable archive, as it always was.
+  const canUpload = can(me, 'CAN_UPLOAD', canSeeGallery && canEditMedia) && (me?.can_edit_media ?? false)
   const allowed = need => (
     need === 'admin' ? isAdmin
       : need === 'gallery' ? canSeeGallery
@@ -67,10 +81,13 @@ export function Layout() {
         : need === 'edit' ? canSeeGallery && canEditMedia
           : true
   )
-  const visibleNav = NAV
+  const visibleNav = ents ? visiblePages(NAV, ents) : NAV
     .filter(group => allowed(group.needs))
     .map(group => ({ ...group, items: group.items.filter(item => allowed(item.needs)) }))
     .filter(group => group.items.length > 0)
+  // The gate: a page this person can't open is not shown, even by typing its
+  // address. The api will refuse the data too once it enforces the same flags.
+  const blocked = !loading && !!ents && flagsFor(pathname, NAV).some(flag => !(flag in ents))
   // Their own initial, not a hard-coded S — this shell is for whoever is
   // signed in, and there is more than one person in this family.
   const initial = (me?.name || me?.email || '?').trim()[0].toUpperCase()
@@ -116,7 +133,8 @@ export function Layout() {
             at full width it pushed the upload and account controls off the
             edge, and a 48px-tall field for a question you ask once a session
             is a poor trade for the whole header. */}
-        {!wide && (
+        {!wide && !canSearch && <div style={{ marginLeft: 'auto' }} />}
+        {!wide && canSearch && (
           <Link
             to="/search"
             aria-label="Search your archive"
@@ -131,7 +149,7 @@ export function Layout() {
           </Link>
         )}
 
-        {wide && (
+        {wide && canSearch && (
         <div
           style={{
             flex: 1, maxWidth: 720, marginLeft: 24,
@@ -175,7 +193,7 @@ export function Layout() {
         {/* Only for whoever can add to the archive. An upload button that
             bounces a family member somewhere else reads as a broken app
             rather than as one that was never theirs to add to. */}
-        {canSeeGallery && canEditMedia && (
+        {canUpload && (
           <Link
             to="/upload"
             aria-label="Add photographs"
@@ -210,6 +228,22 @@ export function Layout() {
             {initial}
           </Link>
         )}
+
+        {/* Sign out ends this device's session and lands on the sign-in page.
+            A full page load, not a navigation, so nothing from the signed-in
+            app lingers in memory. */}
+        <button
+          type="button"
+          aria-label="Sign out"
+          title="Sign out"
+          onClick={async () => { await logout(); window.location.assign('/auth/login?state=signed-out') }}
+          style={{
+            display: 'grid', placeItems: 'center', width: 40, height: 40, marginLeft: 2,
+            borderRadius: '50%', border: 0, background: 'transparent', color: C.muted, cursor: 'pointer',
+          }}
+        >
+          <LogOut size={19} />
+        </button>
       </header>
 
       {/* Fills whatever is left below the header. Without a minimum the row
@@ -264,7 +298,7 @@ export function Layout() {
 
         {/* ── Main ─────────────────────────────────────────────── */}
         <main style={{ flex: 1, minWidth: 0, padding: '8px 24px 64px' }}>
-          <Outlet />
+          {blocked ? <Navigate to="/auth/no-access" replace /> : <Outlet />}
         </main>
       </div>
     </div>

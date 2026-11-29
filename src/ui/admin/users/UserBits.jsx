@@ -61,9 +61,9 @@ export function OwnerBadge() {
   )
 }
 
-export function Pill({ children, onClick, primary, danger }) {
+export function Pill({ children, onClick, primary, danger, disabled }) {
   return (
-    <button type="button" onClick={onClick} style={{
+    <button type="button" onClick={onClick} disabled={disabled} style={{
       height: 32, padding: '0 14px', borderRadius: 16, cursor: 'pointer',
       font: 'inherit', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap',
       border: primary ? 0 : `1px solid ${C.border}`,

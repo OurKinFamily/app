@@ -3,7 +3,7 @@ import {
   X, Calendar, MapPin, Palette, HardDrive,
   Users, Box, Sparkles, Image as ImageIcon,
 } from 'lucide-react'
-import { useIsAdmin } from '../contexts/MeContext'
+import { useCan, useIsAdmin } from '../contexts/MeContext'
 import { C } from './tokens'
 import { DescriptionField } from './DescriptionField'
 import { Row, SectionLabel } from './InfoPanelParts'
@@ -14,6 +14,8 @@ import { PlaceMap } from './PlaceMap'
 import { DateEditor } from './DateEditor'
 import { LocationEditor } from './LocationEditor'
 import { bytes } from './formatBytes'
+import { ConfidenceChip } from './ConfidenceChip'
+import { useFacePermissions } from '../lib/useFacePermissions'
 
 /**
  * Everything known about one photograph.
@@ -63,7 +65,21 @@ export function InfoPanel({
   // Editing is owner-only, the same gate v1 puts on tagging people. Family can
   // read the archive; correcting the record is a different thing. Hidden
   // rather than disabled — an affordance you can never use is just noise.
-  const canEdit = useIsAdmin()
+  // Each edit is its own flag (owner-only before sessions, hence isAdmin as
+  // the legacy answer). Faces stay owner-only until the Faces group is wired.
+  const isAdmin = useIsAdmin()
+  const canEditDate = useCan('CAN_EDIT_DATES', isAdmin)
+  const canEditPlace = useCan('CAN_EDIT_LOCATIONS', isAdmin)
+  const canEditCaption = useCan('CAN_EDIT_DESCRIPTIONS', isAdmin)
+  // Camera, lens and the file's particulars (CAN_VIEW_PHOTO_INFO). The api
+  // leaves them out without it; hiding the rows here keeps a fallback like
+  // item.filename from filling them in anyway.
+  const canInfo = useCan('CAN_VIEW_PHOTO_INFO')
+  const canMap = useCan('CAN_VIEW_MAP')
+  // Who is in the photo (CAN_VIEW_FACES). Hidden whole rather than shown as
+  // "Nobody tagged yet", which would be untrue.
+  const canFaces = useCan('CAN_VIEW_FACES')
+  const faceMay = useFacePermissions()
   const [editingDate, setEditingDate] = useState(false)
   const [editingPlace, setEditingPlace] = useState(false)
   // A supplied detail skips the fetch entirely — that's how the style guide
@@ -108,8 +124,9 @@ export function InfoPanel({
         padding: '10px 16px 48px', boxSizing: 'border-box',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-        {wide && (
+      {/* No "Info" heading — the panel is self-evident; just the way to close it. */}
+      {wide && (
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
           <button
             type="button" aria-label="Hide details" onClick={onClose}
             style={{
@@ -120,19 +137,18 @@ export function InfoPanel({
           >
             <X size={16} />
           </button>
-        )}
-        <h2 style={{ fontSize: 15, fontWeight: 500, margin: 0 }}>Info</h2>
-      </div>
+        </div>
+      )}
 
       {/* Writing about a photograph is half of what an archive is for, so this
           sits above the metadata rather than under it. */}
       <DescriptionField
         value={d.description ?? d.heritage?.description ?? ''}
-        canEdit={canEdit}
+        canEdit={canEditCaption}
         onSave={text => onDescribe?.(item, text)}
       />
 
-      <PeopleSection
+      {canFaces && <PeopleSection
         detail={d}
         // The detail endpoint nests it — timestamp is an object with source
         // and confidence alongside the value — while a gallery item carries a
@@ -141,24 +157,28 @@ export function InfoPanel({
         takenAt={d.timestamp?.value || d.timestamp || item?.timestamp}
         hovered={hoveredFace}
         onHover={onHoverFace}
-        canEdit={canEdit}
+        canEdit={faceMay.tag}
+        may={faceMay}
         onAssignFace={onAssignFace}
-        onCreatePerson={onCreatePerson}
+        onCreatePerson={faceMay.addPeople ? onCreatePerson : undefined}
         onDismissFace={onDismissFace}
         onUnassignFace={onUnassignFace}
         onRejectGuess={onRejectGuess}
         naming={naming}
         onNaming={onNaming}
-      />
+      />}
 
       {/* ── what ─────────────────────────────────────────────────────────── */}
       <SectionLabel>Details</SectionLabel>
 
       <Row
         icon={Calendar}
-        primary={when?.toLocaleDateString(undefined, {
-          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-        })}
+        primary={when && <>
+          {when.toLocaleDateString(undefined, {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+          })}
+          <ConfidenceChip confidence={ts.confidence} source={ts.source} />
+        </>}
         secondary={[
           // In the zone it was taken in, not the reader's. A holiday in 1998
           // shown in the current timezone is quietly wrong.
@@ -167,15 +187,9 @@ export function InfoPanel({
             timeZone: ts.timezone || undefined,
             timeZoneName: ts.timezone ? 'short' : undefined,
           }),
-          // Provenance only when it is worth doubting. A high-confidence EXIF
-          // date is the ordinary case and saying so on every photograph trains
-          // people to stop reading the line — which is exactly where the
-          // low-confidence warning needs to be noticed.
-          ts.confidence && ts.confidence !== 'high'
-            ? `${ts.confidence} confidence, from ${ts.source}`
-            : null,
+          // How sure the date is now sits beside it as a chip (ConfidenceChip).
         ].filter(Boolean).join('   ')}
-        onEdit={canEdit ? () => setEditingDate(true) : undefined}
+        onEdit={canEditDate ? () => setEditingDate(true) : undefined}
       />
 
       {editingDate && (
@@ -196,7 +210,7 @@ export function InfoPanel({
 
       {/* Full bleed: the panel's padding would otherwise frame it like a
           photograph, which it isn't. */}
-      {loc.latitude != null && (
+      {canMap && loc.latitude != null && (
         <div style={{ margin: '10px -16px 2px' }}>
           <PlaceMap lat={loc.latitude} lng={loc.longitude} />
         </div>
@@ -223,7 +237,7 @@ export function InfoPanel({
             )}
           </>
         ) : null}
-        onEdit={canEdit ? () => setEditingPlace(true) : undefined}
+        onEdit={canEditPlace ? () => setEditingPlace(true) : undefined}
       />
 
       {editingPlace && (
@@ -237,19 +251,21 @@ export function InfoPanel({
           }}
         />
       )}
-      <Row
-        icon={ImageIcon}
-        primary={d.filename || item.filename}
-        secondary={[dims, media.format?.toUpperCase(), media.orientation]
-          .filter(Boolean).join('   ')}
-      />
+      {canInfo && (
+        <Row
+          icon={ImageIcon}
+          primary={d.filename || item.filename}
+          secondary={[dims, media.format?.toUpperCase(), media.orientation]
+            .filter(Boolean).join('   ')}
+        />
+      )}
 
 
 
       {/* Nothing in Google Photos does this — the archive knows the nearest
           named feature, which reads better than a coordinate ever will. */}
 
-      {colours.length > 0 && (
+      {canInfo && colours.length > 0 && (
         <Row
           icon={Palette}
           primary={
@@ -282,13 +298,16 @@ export function InfoPanel({
         secondary={d.heritage?.context?.type}
       />
 
-      <ExposureSection camera={cam} settings={set} />
-
-      <Row
-        icon={HardDrive}
-        primary={bytes(d.file?.size)}
-        secondary={d.file?.mimeType}
-      />
+      {canInfo && (
+        <>
+          <ExposureSection camera={cam} settings={set} />
+          <Row
+            icon={HardDrive}
+            primary={bytes(d.file?.size)}
+            secondary={d.file?.mimeType}
+          />
+        </>
+      )}
 
       {d.objects?.length > 0 && (
         <Row
@@ -299,7 +318,7 @@ export function InfoPanel({
         />
       )}
 
-      <Readiness readiness={d.readiness} />
+      {canInfo && <Readiness readiness={d.readiness} />}
 
     </aside>
   )

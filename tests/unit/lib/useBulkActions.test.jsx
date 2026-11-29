@@ -42,13 +42,41 @@ describe('useBulkActions', () => {
     })
   })
 
-  describe('re-dating a selection', () => {
-    it('sends the same correction to each', async () => {
+  describe('re-dating or placing a selection', () => {
+    // One request for all of them, so the change log keeps them as one batch
+    // ("Undo all N"); fanned out, each landed as its own line.
+    it.each([
+      ['redate', { timestamp: '1974-08-03', precision: 'day' }, '/api/gallery/media/bulk'],
+      ['relocate', { latitude: 42.8, longitude: -71.1, place_name: 'Plaistow' }, '/api/gallery/media/location/bulk'],
+    ])('sends %s once, for every photo', async (name, patch, url) => {
+      global.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ updated: 2 }) }))
       const s = setup()
-      await act(async () => { await s.result.current.redate({ timestamp: '1974-08-03' }) })
+      await act(async () => { await s.result.current[name](patch) })
       const patches = callsWith('PATCH')
-      expect(patches).toHaveLength(2)
-      expect(JSON.parse(patches[0][1].body)).toEqual({ timestamp: '1974-08-03' })
+      expect(patches).toHaveLength(1)
+      expect(patches[0][0]).toBe(url)
+      expect(JSON.parse(patches[0][1].body)).toEqual({ ...patch, paths: PATHS })
+      expect(s.onDone).toHaveBeenCalledWith({ name, failed: 0, total: 2 })
+    })
+
+    it('counts the ones the api did not change', async () => {
+      global.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ updated: 1 }) }))
+      const s = setup()
+      await act(async () => { await s.result.current.redate({ timestamp: '1974' }) })
+      expect(s.onDone).toHaveBeenCalledWith({ name: 'redate', failed: 1, total: 2 })
+    })
+
+    it('counts them all as failed when refused', async () => {
+      global.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 403 }))
+      const s = setup()
+      await act(async () => { await s.result.current.relocate({ latitude: 1, longitude: 2 }) })
+      expect(s.onDone).toHaveBeenCalledWith({ name: 'relocate', failed: 2, total: 2 })
+    })
+
+    it('does nothing with nothing selected', async () => {
+      const s = setup([])
+      await act(async () => { await s.result.current.redate({ timestamp: '1974' }) })
+      expect(global.fetch).not.toHaveBeenCalled()
     })
   })
 
@@ -115,7 +143,13 @@ describe('useBulkActions', () => {
       await act(async () => { await s.result.current.download() })
       const [url, init] = global.fetch.mock.calls[0]
       expect(url).toBe('/api/gallery/download')
-      expect(JSON.parse(init.body)).toEqual({ paths: PATHS })
+      expect(JSON.parse(init.body)).toEqual({ paths: PATHS, kind: 'share' })
+    })
+
+    it('asks for originals when that is what was picked', async () => {
+      const s = setup()
+      await act(async () => { await s.result.current.download('original') })
+      expect(JSON.parse(global.fetch.mock.calls[0][1].body).kind).toBe('original')
     })
 
     // Spying on the anchor's own click rather than on createElement, which

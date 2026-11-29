@@ -224,6 +224,7 @@ export function PhotoMap({ points, loading, height, badge }) {
           onUnassignFace={actions.unassignFace}
           onRejectGuess={actions.rejectGuess}
           onRotate={actions.rotate}
+          onBackToOriginal={actions.backToOriginal}
           onCrop={actions.crop}
           onTone={actions.tone}
           onRestorePreview={actions.restorePreview}

@@ -1,5 +1,6 @@
 import { Avatar } from '../../Avatar'
 import { C } from '../../tokens'
+import { timeAgo } from '../../../lib/timeAgo'
 import { Section, Pill, RoleChip } from './UserBits'
 import { card } from './userStyles'
 
@@ -23,7 +24,7 @@ export function WaitingOnYou({ requests, invites }) {
       <div style={{ display: 'grid', gap: 10,
                     gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' }}>
         {requests.map(r => (
-          <Card key={r.id} name={r.name} email={r.email} kind="Asked to join" when={r.asked}
+          <Card key={r.id} name={r.name} email={r.email} kind="Asked to join" when={timeAgo(r.asked)}
                 actions={<><Pill primary>Approve &amp; invite…</Pill><Pill>Decline</Pill></>}>
             {r.message
               ? <p style={{ margin: 0, fontSize: 14, fontStyle: 'italic' }}>“{r.message}”</p>
@@ -31,7 +32,7 @@ export function WaitingOnYou({ requests, invites }) {
           </Card>
         ))}
         {invites.map(inv => (
-          <Card key={inv.id} name={inv.name} email={inv.email} kind={`Invited by ${inv.by}`} when={inv.sent}
+          <Card key={inv.id} name={inv.name} email={inv.email} kind={`Invited by ${inv.by}`} when={timeAgo(inv.sent)}
                 actions={<><Pill primary>Approve &amp; send</Pill><Pill danger>Reject</Pill></>}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, flexWrap: 'wrap' }}>
               <span style={{ color: C.muted }}>{inv.by} picked:</span>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, LayoutGrid, List, Search, X } from 'lucide-react'
+import { ChevronLeft, Images, LayoutGrid, List, Search, X } from 'lucide-react'
 import { GroupIcon } from '../ui/GroupIcon'
 import { GroupEditor } from '../ui/GroupEditor'
 import { AddMembers } from '../ui/AddMembers'
@@ -8,6 +8,7 @@ import { Avatar } from '../ui/Avatar'
 import { ConfirmPopover } from '../ui/ConfirmPopover'
 import { LoadingDots } from '../ui/LoadingDots'
 import { useGroup } from '../lib/useGroup'
+import { useCirclePermissions } from '../lib/useCirclePermissions'
 import { typeLabel } from '../lib/circleTypes'
 import { displayName } from '../lib/people'
 import { mediaUrl } from '../lib/media'
@@ -26,6 +27,8 @@ export function GroupPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const group = useGroup(id)
+  // Each control its own permission, honouring the circle scopes.
+  const may = useCirclePermissions(group.group)
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -78,9 +81,15 @@ export function GroupPage() {
           </p>
         </div>
 
-        <button type="button" onClick={() => setEditing(true)} style={ghost}>Edit</button>
+        {/* Every photo with anyone from this circle in it. */}
+        {members.length > 0 && (
+          <Link to={`/circles/${id}/photos`} style={{ ...ghost, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
+            <Images size={14} /> Photos
+          </Link>
+        )}
+        {may.edit && <button type="button" onClick={() => setEditing(true)} style={ghost}>Edit</button>}
 
-        <span style={{ position: 'relative' }}>
+        {may.remove && <span style={{ position: 'relative' }}>
           <button
             type="button"
             onClick={() => setConfirming(true)}
@@ -91,13 +100,13 @@ export function GroupPage() {
           {confirming && (
             <ConfirmPopover
               message={`Delete ${g.name}?`}
-              detail="The people stay; only the circle and who was in it go."
+              detail="The people stay; only the circle and who was in it go. It can be undone from the history."
               align="right"
               onCancel={() => setConfirming(false)}
               onConfirm={async () => { await group.remove(); navigate('/circles') }}
             />
           )}
-        </span>
+        </span>}
       </div>
 
       {g.notes && (
@@ -114,9 +123,9 @@ export function GroupPage() {
           </span>
         </h2>
         <div style={{ flex: 1 }} />
-        <button type="button" onClick={() => setAdding(v => !v)} style={ghost}>
+        {may.members && <button type="button" onClick={() => setAdding(v => !v)} style={ghost}>
           {adding ? 'Cancel' : 'Add somebody'}
-        </button>
+        </button>}
         <ViewToggle value={view} onChange={setViewMode} />
       </div>
 
@@ -165,7 +174,7 @@ export function GroupPage() {
             key={member.id}
             member={member}
             onOpen={() => navigate(`/people/${member.id}`)}
-            onRemove={() => group.removeMember(member.id)}
+            onRemove={may.members ? () => group.removeMember(member.id) : null}
           />
         ))}
       </div>
@@ -217,7 +226,7 @@ function Member({ member, onOpen, onRemove }) {
         </span>
       </button>
 
-      <button
+      {onRemove && <button
         type="button"
         onClick={onRemove}
         aria-label={`Take ${member.name} out of this circle`}
@@ -232,7 +241,7 @@ function Member({ member, onOpen, onRemove }) {
         }}
       >
         <X size={14} />
-      </button>
+      </button>}
     </div>
   )
 }

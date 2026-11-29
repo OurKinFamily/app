@@ -5,9 +5,27 @@ import { useState } from 'react'
 
 /** A top-bar action. Round, transparent until hovered — the same shape the
  *  tile overlays use, so the two read as one system. */
-export function Action({ children, label, onClick, danger }) {
+/**
+ * A toolbar button. DISABLED (a sentence saying why) greys it out and puts
+ * the reason in the tooltip — for an action that exists but can't run on
+ * this photo, where hiding it would leave people wondering where it went.
+ */
+export function Action({ children, label, onClick, danger, disabled }) {
   const [over, setOver] = useState(false)
   const [pressed, setPressed] = useState(false)
+  if (disabled) {
+    return (
+      <button type="button" aria-label={label} aria-disabled="true" title={`${label} — ${disabled}`}
+        style={{
+          display: 'grid', placeItems: 'center', width: 28, height: 28, flex: '0 0 auto',
+          borderRadius: '50%', border: 0, padding: 0, background: 'transparent',
+          color: '#fff', opacity: 0.35, cursor: 'not-allowed', outline: 'none',
+        }}
+      >
+        {children}
+      </button>
+    )
+  }
   return (
     <button
       type="button"

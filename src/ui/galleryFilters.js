@@ -20,6 +20,7 @@ export const NO_FILTERS = {
   gps: 'both',           // both | has | none
   faces: 'any',          // any | unassigned
   camera: '',            // exact camera_model
+  hidden: 'hide',        // hide | show | only — needs CAN_VIEW_HIDDEN_PHOTOS
 }
 
 export const CONFIDENCE_CHOICES = [
@@ -60,6 +61,8 @@ export function toQuery(f, base = '') {
   if (f.gps !== 'both') q.set('gps', f.gps)
   if (f.faces === 'unassigned') q.set('unassigned_faces', 'true')
   if (f.camera) q.set('camera_model', f.camera)
+  if (f.hidden === 'show') q.set('include_hidden', 'true')
+  if (f.hidden === 'only') q.set('only_hidden', 'true')
 
   return q.toString()
 }

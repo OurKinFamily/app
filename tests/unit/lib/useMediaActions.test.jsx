@@ -61,10 +61,18 @@ describe('useMediaActions', () => {
     it('attaches the person to this photograph', async () => {
       const s = setup()
       await act(async () => { await s.result.current.assignFace({ face_index: 2 }, { id: 'p1' }) })
+      expect(String(lastCall()[0])).toBe('/api/face-tags/tag')
       expect(bodyOf()).toEqual({
-        person_id: 'p1',
-        faces: [{ photo_path: 'archive/2026/a b.jpg', face_index: 2 }],
+        photo_path: 'archive/2026/a b.jpg', face_index: 2, person_id: 'p1', via_guess: false,
       })
+    })
+
+    it('says when it is a yes to the recognizer’s own guess', async () => {
+      const s = setup()
+      await act(async () => {
+        await s.result.current.assignFace({ face_index: 2 }, { id: 'p1' }, { viaGuess: true })
+      })
+      expect(bodyOf().via_guess).toBe(true)
     })
 
     // FastAPI answers /people with a 307 to /people/, and the redirect names
@@ -104,8 +112,8 @@ describe('useMediaActions', () => {
     it('takes a name back off', async () => {
       const s = setup()
       await act(async () => { await s.result.current.unassignFace({ id: 'p1', face_index: 3 }) })
-      expect(String(lastCall()[0])).toContain('person_id=p1')
-      expect(lastCall()[1].method).toBe('DELETE')
+      expect(String(lastCall()[0])).toBe('/api/face-tags/untag')
+      expect(bodyOf()).toEqual({ photo_path: 'archive/2026/a b.jpg', face_index: 3, person_id: 'p1' })
     })
 
     it('says so when a name cannot be taken off', async () => {
@@ -119,9 +127,14 @@ describe('useMediaActions', () => {
     it('sets a face aside as nobody', async () => {
       const s = setup()
       await act(async () => { await s.result.current.dismissFace({ face_index: 1 }) })
-      expect(bodyOf()).toEqual({
-        faces: [{ photo_path: 'archive/2026/a b.jpg', face_index: 1 }],
-      })
+      expect(String(lastCall()[0])).toBe('/api/face-tags/dismiss')
+      expect(bodyOf()).toEqual({ photo_path: 'archive/2026/a b.jpg', face_indexes: [1] })
+    })
+
+    it('brings a dismissed face back', async () => {
+      const s = setup()
+      await act(async () => { await s.result.current.dismissFace({ face_index: 1 }, true) })
+      expect(String(lastCall()[0])).toBe('/api/face-tags/undismiss')
     })
 
     describe('turning down a guess', () => {
@@ -131,10 +144,9 @@ describe('useMediaActions', () => {
         // face in the queue for whoever it really is.
         const s = setup()
         await act(async () => { await s.result.current.rejectGuess({ face_index: 2 }, 'p9') })
-        expect(String(lastCall()[0])).toBe('/api/faces/reject')
+        expect(String(lastCall()[0])).toBe('/api/face-tags/reject')
         expect(bodyOf()).toEqual({
-          person_id: 'p9',
-          faces: [{ photo_path: 'archive/2026/a b.jpg', face_index: 2 }],
+          photo_path: 'archive/2026/a b.jpg', face_indexes: [2], person_id: 'p9',
         })
       })
 
@@ -148,6 +160,26 @@ describe('useMediaActions', () => {
     })
   })
 
+  describe('hiding from the gallery', () => {
+    it('sends the photo and which way, and says whether it worked', async () => {
+      const s = setup()
+      let ok
+      await act(async () => { ok = await s.result.current.setHidden(ITEM, true) })
+      expect(ok).toBe(true)
+      const [url, init] = global.fetch.mock.calls[0]
+      expect(url).toBe('/api/gallery/media/hidden')
+      expect(JSON.parse(init.body)).toEqual({ paths: ['archive/2026/a b.jpg'], hidden: true })
+    })
+
+    it('reports a refusal', async () => {
+      global.fetch = vi.fn(() => refused(403))
+      const s = setup()
+      let ok
+      await act(async () => { ok = await s.result.current.setHidden(ITEM, false) })
+      expect(ok).toBe(false)
+    })
+  })
+
   describe('changing the picture itself', () => {
     // The file keeps its URL, so without a new token the browser goes on
     // showing the copy it already has. Closing the lightbox only hid the stale
@@ -157,6 +189,7 @@ describe('useMediaActions', () => {
       ['crop', s => s.crop(ITEM, { x: 0, y: 0, w: 100, h: 100 })],
       ['tone', s => s.tone(ITEM, { shadows: 0.1, midtones: 0, highlights: -0.1 })],
       ['restoreApply', s => s.restoreApply(ITEM)],
+      ['backToOriginal', s => s.backToOriginal(ITEM)],
     ])('gives the page a new token after %s', async (_, run) => {
       const s = setup()
       await act(async () => { await run(s.result.current) })
@@ -198,6 +231,7 @@ describe('useMediaActions', () => {
     it.each([
       ['rotate', s => s.rotate(ITEM)],
       ['crop', s => s.crop(ITEM, { x: 0, y: 0, w: 1, h: 1 })],
+      ['backToOriginal', s => s.backToOriginal(ITEM)],
     ])('leaves the picture alone when %s is refused', async (_, run) => {
       global.fetch = vi.fn(() => refused(422))
       const s = setup()
@@ -318,23 +352,19 @@ describe('useMediaActions', () => {
   })
 
   describe('downloading one', () => {
-    it('saves it under the name it has in the archive', async () => {
-      let saved
+    // The file's name comes from the api (Content-Disposition), so the
+    // anchor only says "download", and where to fetch it from.
+    it.each([
+      ['share', undefined],
+      ['share', 'share'],
+      ['original', 'original'],
+    ])('fetches the %s copy', async (kind, asked) => {
+      let href
       const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-        .mockImplementation(function named() { saved = this.download })
+        .mockImplementation(function named() { href = this.getAttribute('href') })
       const s = setup()
-      await act(async () => { s.result.current.download(ITEM) })
-      expect(saved).toBe('a b.jpg')
-      click.mockRestore()
-    })
-
-    it('copes with a photograph that has no filename recorded', async () => {
-      let saved
-      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-        .mockImplementation(function named() { saved = this.download })
-      const s = setup()
-      await act(async () => { s.result.current.download({ url: '/api/media/x.jpg' }) })
-      expect(saved).toBe('')
+      await act(async () => { s.result.current.download(ITEM, asked) })
+      expect(href).toBe(`/api/media/download/${kind}/archive/2026/a b.jpg`)
       click.mockRestore()
     })
   })

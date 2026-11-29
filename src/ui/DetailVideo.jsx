@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useCan } from '../contexts/MeContext'
 
 /**
  * A video in the lightbox, and a sentence when it will not play.
@@ -19,7 +20,32 @@ import { useEffect, useRef, useState } from 'react'
  * served transparently by the api). This is the other half: when a file slips
  * through anyway, the archive says so out loud.
  */
-export function DetailVideo({ src, poster, captions }) {
+export function DetailVideo(props) {
+  // Without CAN_PLAY_VIDEOS the api refuses the file, so offer the still and
+  // say why, rather than a player that would sit there failing.
+  return useCan('CAN_PLAY_VIDEOS') ? <PlayableVideo {...props} /> : <VideoStill poster={props.poster} />
+}
+
+function VideoStill({ poster }) {
+  return (
+    <>
+      <img src={poster} alt="" style={{ maxWidth: '100%', maxHeight: '100%', minHeight: 0, minWidth: 0, objectFit: 'contain' }} />
+      <div role="note" style={NOTE}>Videos aren&apos;t open to you yet — this is a still from it.</div>
+    </>
+  )
+}
+
+// Explicit white, not the theme's text token: this sits on a near-black panel
+// of its own, so the token would be dark on dark.
+const NOTE = {
+  position: 'absolute', bottom: '12%', left: '50%',
+  transform: 'translateX(-50%)',
+  padding: '10px 16px', borderRadius: 8, maxWidth: '36rem',
+  background: 'rgba(0,0,0,0.78)', color: '#fff',
+  fontSize: 14, textAlign: 'center', lineHeight: 1.4,
+}
+
+function PlayableVideo({ src, poster, captions }) {
   // The failure is recorded against the src that produced it, not as a bare
   // boolean. Keying the <video> on src remounts the element but not this
   // component, so a bare flag survived the move to the next clip and reported
@@ -92,18 +118,7 @@ export function DetailVideo({ src, poster, captions }) {
       </video>
 
       {failed && (
-        <div
-          role="alert"
-          style={{
-            position: 'absolute', bottom: '12%', left: '50%',
-            transform: 'translateX(-50%)',
-            padding: '10px 16px', borderRadius: 8, maxWidth: '36rem',
-            // Explicit white, not the theme's text token: this sits on a
-            // near-black panel of its own, so the token would be dark on dark.
-            background: 'rgba(0,0,0,0.78)', color: '#fff',
-            fontSize: 14, textAlign: 'center', lineHeight: 1.4,
-          }}
-        >
+        <div role="alert" style={NOTE}>
           This video won&apos;t play in the browser. The file itself is fine —
           it needs a web-playable copy made for it.
         </div>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Image, Lock, Pencil, Trash2, Users, X } from 'lucide-react'
+import { Image, Lock, Pencil, Trash2, Users, X, Globe } from 'lucide-react'
 import { ConfirmPopover } from './ConfirmPopover'
 import { C } from './tokens'
+import { visibilityLabel, visibilityOf } from '../lib/albumVisibility'
 import { AlbumPeople } from './AlbumPeople'
 import { AlbumKindPicker } from './AlbumKindPicker'
 
@@ -57,8 +58,8 @@ export function AlbumHeader({
             />
             <span aria-hidden="true">·</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              {album.is_private ? <Lock size={13} /> : <Users size={13} />}
-              {album.is_private ? 'Private' : 'Shared'}
+              {{ private: <Lock size={13} />, shared: <Users size={13} />, public: <Globe size={13} /> }[visibilityOf(album)]}
+              {visibilityLabel(album)}
             </span>
             <span aria-hidden="true">·</span>
             <span>{count} {count === 1 ? 'photo' : 'photos'}</span>
@@ -73,16 +74,17 @@ export function AlbumHeader({
 
         {!selecting && (
           <div style={{ display: 'flex', gap: 8, flex: '0 0 auto', position: 'relative' }}>
-            <button type="button" onClick={onEdit} style={pill}>
+            {/* Each shown only when its handler is passed — i.e. allowed. */}
+            {onEdit && <button type="button" onClick={onEdit} style={pill}>
               <Pencil size={14} /> Edit
-            </button>
-            <button
+            </button>}
+            {onDelete && <button
               type="button"
               onClick={() => setConfirming(true)}
               style={{ ...pill, color: '#c5221f', borderColor: '#f3c6c4' }}
             >
               <Trash2 size={14} /> Delete
-            </button>
+            </button>}
             {confirming && (
               <ConfirmPopover
                 message={`Delete “${album.name}”? The photographs stay in the archive.`}
@@ -122,9 +124,9 @@ export function AlbumHeader({
               <Image size={14} /> Use as cover
             </button>
           )}
-          <button type="button" onClick={onRemoveSelected} style={linkish}>
+          {onRemoveSelected && <button type="button" onClick={onRemoveSelected} style={linkish}>
             Remove from album
-          </button>
+          </button>}
         </div>
       )}
     </header>

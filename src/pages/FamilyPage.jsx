@@ -12,7 +12,7 @@ export function FamilyPage() {
   return (
     <div>
       <h1 style={{ fontSize: 22, fontWeight: 400, margin: '4px 0 4px' }}>Family</h1>
-      <p style={{ fontSize: 13, color: C.muted, margin: '0 0 16px', maxWidth: '68ch' }}>
+      <p style={{ fontSize: 13, color: C.muted, margin: '0 0 16px' }}>
         How often each person appears, year by year. Taller means more
         photographs that year; each ridge is scaled to its own busiest year, so
         the shape of one person&rsquo;s life stays readable next to somebody

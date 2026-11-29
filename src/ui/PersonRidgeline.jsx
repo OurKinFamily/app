@@ -6,8 +6,9 @@ import { curveBasis } from '@visx/curve'
 import { Avatar } from './Avatar'
 import { LoadingDots } from './LoadingDots'
 import { mediaUrl } from '../lib/media'
-import { displayName } from '../lib/people'
 import { C } from './tokens'
+import { FamilyFilter } from './FamilyFilter'
+import { DEFAULT_FAMILY } from '../lib/familyFilters'
 
 /**
  * One ridge per person: how often they appear, year by year.
@@ -53,6 +54,7 @@ function densify(points, min, max) {
 
 export function PersonRidgeline({ endpoint }) {
   const [rows, setRows] = useState(null)
+  const [family, setFamily] = useState(DEFAULT_FAMILY)
   const [min, setMin] = useState(DEFAULT_MIN)
   const [limit, setLimit] = useState(DEFAULT_LIMIT)
   const navigate = useNavigate()
@@ -62,12 +64,12 @@ export function PersonRidgeline({ endpoint }) {
   // control that is meant to be nudged.
   useEffect(() => {
     let alive = true
-    fetch(`${endpoint}?min_photos=${min}`)
+    fetch(`${endpoint}?min_photos=${min}&family=${family}`)
       .then(r => (r.ok ? r.json() : []))
       .then(d => { if (alive) setRows(d) })
       .catch(() => { if (alive) setRows([]) })
     return () => { alive = false }
-  }, [endpoint, min])
+  }, [endpoint, min, family])
 
   if (rows === null) return <LoadingDots />
 
@@ -86,6 +88,7 @@ export function PersonRidgeline({ endpoint }) {
 
   return (
     <div>
+      <div style={{ marginBottom: 10 }}><FamilyFilter value={family} onChange={setFamily} /></div>
       <Controls
         min={min} setMin={setMin}
         limit={limit} setLimit={setLimit}
@@ -102,7 +105,7 @@ export function PersonRidgeline({ endpoint }) {
           padding: 12, marginTop: 12, background: C.bg,
         }}>
           <div style={{ display: 'flex' }}>
-            <div style={{ width: 144, flex: '0 0 auto' }} />
+            <div style={{ width: 208, flex: '0 0 auto' }} />
             <div style={{ position: 'relative', height: 20, flex: 1, fontSize: 10 }}>
               {labelYears.map(y => (
                 <span
@@ -155,7 +158,7 @@ function Ridge({ row, x, minYear, maxYear, onOpen }) {
       onMouseLeave={() => setLit(false)}
       onFocus={e => setLit(e.target.matches(':focus-visible'))}
       onBlur={() => setLit(false)}
-      title={`${displayName(row)} · ${row.total.toLocaleString()} photos · busiest year ${rowMax.toLocaleString()}`}
+      title={`${row.name} · ${row.total.toLocaleString()} photos · busiest year ${rowMax.toLocaleString()}`}
       style={{
         display: 'flex', alignItems: 'center', gap: 8, width: '100%',
         padding: '2px 4px', border: 0, borderRadius: 8, textAlign: 'left',
@@ -166,10 +169,11 @@ function Ridge({ row, x, minYear, maxYear, onOpen }) {
     >
       <Avatar name={row.name} src={row.avatar ? mediaUrl(row.avatar) : null} size={26} />
       <span style={{
-        width: 106, flex: '0 0 auto', fontSize: 11.5, color: C.text,
+        width: 170, flex: '0 0 auto', fontSize: 11.5, color: C.text,
         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
       }}>
-        {displayName(row)}
+        {/* Full name (Stephen): "Henry" alone could be three people here. */}
+        {row.name}
       </span>
       <svg
         viewBox={`0 0 ${W} ${ROW_H}`}

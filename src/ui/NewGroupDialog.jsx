@@ -5,7 +5,7 @@ import { TYPE_LABELS } from '../lib/circleTypes'
 import { C } from './tokens'
 
 /**
- * Making a group.
+ * Making a circle (stored as a Group).
  *
  * The type is required and chosen from the list rather than typed, because
  * every group already in the archive uses one of these fourteen and a
@@ -41,7 +41,7 @@ export function NewGroupDialog({ onClose, onCreated }) {
       const group = await res.json()
       onCreated?.(group.id)
     } catch {
-      setError('Could not create the group. Try again.')
+      setError('Could not create the circle. Try again.')
     } finally {
       setSaving(false)
     }

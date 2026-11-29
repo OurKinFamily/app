@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react'
+import { Check, Copy, Search } from 'lucide-react'
+import { Modal } from '../../Modal'
+import { Avatar } from '../../Avatar'
+import { Field } from '../../Field'
+import { C } from '../../tokens'
+import { Pill } from './UserBits'
+import { searchPeople } from '../../../lib/api'
+import { createInvite } from '../../../lib/auth'
+
+/**
+ * Invite someone: their email, and who they are in the tree.
+ *
+ * The person is required — every account belongs to someone in the tree.
+ * Roles come later, with the role editor. Until email is wired, the finished
+ * dialog shows the invite link to copy and send by hand (it's also in the api
+ * log as "email.would_send").
+ */
+export function InviteDialog({ onClose }) {
+  const [email, setEmail] = useState('')
+  const [q, setQ] = useState('')
+  const [people, setPeople] = useState([])
+  const [person, setPerson] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [link, setLink] = useState(null)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (q.trim().length < 2) return undefined
+    let live = true
+    const t = setTimeout(() => {
+      searchPeople(q.trim()).then(r => { if (live) setPeople(r.slice(0, 8)) }).catch(() => {})
+    }, 200)
+    return () => { live = false; clearTimeout(t) }
+  }, [q])
+
+  async function send() {
+    setBusy(true)
+    setError(null)
+    const res = await createInvite(email.trim(), person.id)
+    setBusy(false)
+    if (res.ok) setLink(res.data.link)
+    else setError(res.error)
+  }
+
+  if (link) {
+    return (
+      <Modal title="Invitation ready" onClose={onClose} footer={<Pill primary onClick={onClose}>Done</Pill>}>
+        <p style={{ margin: '0 0 12px', fontSize: 14 }}>
+          {person.name} ({email}) can join with this link. Email isn't hooked up yet, so send it yourself:
+        </p>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 10, borderRadius: 10,
+                      background: C.surface, fontSize: 12.5, wordBreak: 'break-all' }}>
+          <span style={{ flex: 1, fontFamily: 'ui-monospace, monospace' }}>{link}</span>
+          <button type="button" aria-label="Copy link"
+                  onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}
+                  style={{ border: 0, background: 'none', cursor: 'pointer', color: C.activeText, padding: 4 }}>
+            {copied ? <Check size={18} /> : <Copy size={18} />}
+          </button>
+        </div>
+      </Modal>
+    )
+  }
+
+  const shown = q.trim().length < 2 ? [] : people
+  return (
+    <Modal title="Invite someone" onClose={onClose}
+           footer={<>
+             <Pill onClick={onClose}>Cancel</Pill>
+             <Pill primary onClick={() => !busy && email.includes('@') && person && send()}>
+               {busy ? 'Sending…' : 'Send invite'}
+             </Pill>
+           </>}>
+      {error && <p role="alert" style={{ margin: '0 0 12px', color: '#a50e0e', fontSize: 13.5 }}>{error}</p>}
+      <Field label="Their email" value={email} onChange={setEmail} autoFocus placeholder="name@example.com" />
+      <span style={{ display: 'block', fontSize: 11.5, color: C.muted, marginBottom: 4 }}>
+        Who are they in the tree?
+      </span>
+      {person ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderRadius: 10,
+                      background: C.activeBg }}>
+          <Avatar name={person.name} size={28} />
+          <span style={{ flex: 1, fontSize: 14 }}>{person.name}</span>
+          <button type="button" onClick={() => setPerson(null)}
+                  style={{ border: 0, background: 'none', color: C.activeText, cursor: 'pointer', fontSize: 13 }}>
+            Change
+          </button>
+        </div>
+      ) : (
+        <>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 34, padding: '0 10px',
+                          border: `1px solid ${C.border}`, borderRadius: 9 }}>
+            <Search size={15} color={C.muted} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a person"
+                   style={{ border: 0, outline: 'none', flex: 1, font: 'inherit', fontSize: 13 }} />
+          </label>
+          {shown.map(p => (
+            <button key={p.id} type="button" onClick={() => setPerson(p)} style={{
+              display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '6px 4px',
+              border: 0, background: 'none', cursor: 'pointer', font: 'inherit', fontSize: 14, textAlign: 'left',
+            }}>
+              <Avatar name={p.name} size={26} />
+              {p.name}
+            </button>
+          ))}
+        </>
+      )}
+    </Modal>
+  )
+}

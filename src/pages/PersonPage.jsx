@@ -5,7 +5,9 @@ import { PersonHero } from '../ui/PersonHero'
 import { LoadingDots } from '../ui/LoadingDots'
 import { AvatarPicker } from '../components/AvatarPicker'
 import { getPerson, getPhotos, getRelatives } from '../lib/api'
-import { useIsAdmin } from '../contexts/MeContext'
+import { useMe } from '../contexts/MeContext'
+import { usePersonPermissions } from '../lib/usePersonPermissions'
+import { can } from '../lib/can'
 import { C } from '../ui/tokens'
 
 /**
@@ -28,8 +30,10 @@ const TABS = [
   { to: 'circles', label: 'Circles' },
   { to: 'timeline', label: 'Timeline' },
   { to: 'ancestry', label: 'Ancestry' },
-  { to: 'scrapbook', label: 'Scrapbook' },
-  { to: 'travel', label: 'Travel' },
+  { to: 'scrapbook', label: 'Scrapbook', flag: 'CAN_VIEW_COLLECTIONS' },
+  { to: 'travel', label: 'Travel', flag: 'CAN_VIEW_MAP', also: 'CAN_VIEW_TRAVEL' },   // a map, of a person
+  // Someone else's hearts need CAN_VIEW_OTHERS_FAVORITES; your own don't.
+  { to: 'favorites', label: 'Favorites', flag: 'CAN_VIEW_OTHERS_FAVORITES', ownNeedsNoFlag: true },
 ]
 
 const IMAGE = /\.(jpe?g|png|heic|heif|webp)$/i
@@ -37,7 +41,11 @@ const IMAGE = /\.(jpe?g|png|heic|heif|webp)$/i
 export function PersonPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const isAdmin = useIsAdmin()
+  const may = usePersonPermissions()
+  const { me } = useMe()
+  const own = !!me?.person?.id && me.person.id === id
+  const tabs = TABS.filter(t => !t.flag || (t.ownNeedsNoFlag && own)
+    || (can(me, t.flag) && (!t.also || can(me, t.also))))
   const [person, setPerson] = useState(null)
   const [relatives, setRelatives] = useState(null)
   const [photoSet, setPhotoSet] = useState({ forId: null, paths: [] })
@@ -83,7 +91,7 @@ export function PersonPage() {
       <PersonHero
         person={person}
         photos={photoSet.forId === id ? photoSet.paths : []}
-        isAdmin={isAdmin}
+        isAdmin={may.portrait}
         onPickAvatar={() => setAvatarPicker(true)}
       />
 
@@ -94,7 +102,7 @@ export function PersonPage() {
           borderBottom: `1px solid ${C.border}`, overflowX: 'auto',
         }}
       >
-        {TABS.map(t => (
+        {tabs.map(t => (
           <NavLink
             key={t.to}
             to={t.to}
@@ -113,7 +121,7 @@ export function PersonPage() {
 
       <Outlet context={{ person, setPerson, relatives, reloadRelatives, editing, setEditing }} />
 
-      {isAdmin && avatarPicker && (
+      {may.portrait && avatarPicker && (
         <AvatarPicker
           person={person}
           onClose={() => setAvatarPicker(false)}

@@ -1,4 +1,8 @@
-import { Album, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
+import { useCan } from '../contexts/MeContext'
+import { useState } from 'react'
+import { DownloadMenu } from './DownloadMenu'
+import { useDownloadKinds } from '../lib/useDownloadKinds'
+import { Album, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X, Eye, EyeOff } from 'lucide-react'
 import { Action } from './DetailControls'
 import { ConfirmPopover } from './ConfirmPopover'
 
@@ -15,8 +19,12 @@ import { ConfirmPopover } from './ConfirmPopover'
 export function DetailToolbar({
   item, wide, favourited, showInfo, confirmDelete,
   onClose, onToggleFavourite, onAddToAlbum, onRotate, onStartCrop, onCrop, onRestore, onTone,
+  repair, hidden, onHide,
   onDownload, onDelete, onConfirmDelete, onToggleInfo,
 }) {
+  const kinds = useDownloadKinds()
+  const canAddToAlbums = useCan('CAN_ADD_TO_ALBUMS')
+  const [picking, setPicking] = useState(false)
   return (
     <>
           <Action label="Close" onClick={onClose}><X size={17} /></Action>
@@ -35,7 +43,7 @@ export function DetailToolbar({
               />
             </Action>
           )}
-          {onAddToAlbum && (
+          {onAddToAlbum && canAddToAlbums && (
             <Action label="Add to album" onClick={() => onAddToAlbum(item)}>
               <Album size={17} />
             </Action>
@@ -59,14 +67,32 @@ export function DetailToolbar({
             </Action>
           )}
           {onRestore && !item.is_video && (
-            <Action label="Restore" onClick={onRestore}>
+            // Repair: scratch and dust removal, for scanned prints of a size
+            // the graphics card can hold. `repair` (from the photo's detail)
+            // says whether it can run here and, if not, why.
+            <Action label="Repair" onClick={onRestore}
+                    disabled={repair && !repair.ok ? repair.reason : undefined}>
               <Sparkles size={17} />
             </Action>
           )}
-          {onDownload && (
-            <Action label="Download" onClick={() => onDownload(item)}>
-              <Download size={17} />
+          {onHide && (
+            <Action label={hidden ? 'Unhide — back in the gallery' : 'Hide from the gallery'}
+                    onClick={() => onHide(item, !hidden)}>
+              {hidden ? <Eye size={17} /> : <EyeOff size={17} />}
             </Action>
+          )}
+          {onDownload && kinds.length > 0 && (
+            <span style={{ position: 'relative' }}>
+              {/* One kind allowed: download it straight away, no menu. */}
+              <Action label={kinds.length === 1 ? kinds[0].label : 'Download'}
+                      onClick={() => (kinds.length === 1 ? onDownload(item, kinds[0].kind) : setPicking(v => !v))}>
+                <Download size={17} />
+              </Action>
+              {picking && (
+                <DownloadMenu kinds={kinds} onPick={kind => onDownload(item, kind)}
+                              onClose={() => setPicking(false)} />
+              )}
+            </span>
           )}
           {onDelete && (
             <span style={{ position: 'relative' }}>
@@ -77,7 +103,7 @@ export function DetailToolbar({
                 <ConfirmPopover
                   align="right"
                   message="Move this to the trash?"
-                  detail="The file and its sidecars move to /photos/trash and can be put back. Face assignments on it are lost."
+                  detail="It goes to the Trash (Admin → Trash), and Restore brings it back with its faces, albums and favorites."
                   confirmLabel="Yes, delete"
                   onCancel={() => onConfirmDelete(false)}
                   onConfirm={async () => {

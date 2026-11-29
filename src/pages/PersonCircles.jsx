@@ -7,7 +7,8 @@ import { AddConnection } from '../ui/AddConnection'
 import { describeGroup } from '../lib/circleTypes'
 import { displayName } from '../lib/people'
 import { mediaUrl } from '../lib/media'
-import { useIsAdmin } from '../contexts/MeContext'
+import { useCirclePermissions } from '../lib/useCirclePermissions'
+import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from '../ui/tokens'
 
 /**
@@ -21,7 +22,8 @@ import { C } from '../ui/tokens'
 export function PersonCircles() {
   const { person } = useOutletContext()
   const navigate = useNavigate()
-  const isAdmin = useIsAdmin()
+  const circles = useCirclePermissions(null)
+  const may = usePersonPermissions()
   const [groups, setGroups] = useState([])
   const [connections, setConnections] = useState([])
   const [adding, setAdding] = useState(null)   // 'group' | 'connection' | null
@@ -53,7 +55,7 @@ export function PersonCircles() {
         <Heading
           label="Circles"
           count={groups.length}
-          canAdd={isAdmin}
+          canAdd={circles.anyMembers}
           open={adding === 'group'}
           onToggle={() => setAdding(a => (a === 'group' ? null : 'group'))}
         />
@@ -91,7 +93,7 @@ export function PersonCircles() {
         <Heading
           label="Connections"
           count={connections.length}
-          canAdd={isAdmin}
+          canAdd={may.connections}
           open={adding === 'connection'}
           onToggle={() => setAdding(a => (a === 'connection' ? null : 'connection'))}
         />
@@ -109,7 +111,7 @@ export function PersonCircles() {
           <ConnectionRow
             key={c.id}
             person={c}
-            canEdit={isAdmin}
+            canEdit={may.connections}
             onOpen={() => navigate(`/people/${c.id}`)}
             onRemove={() => disconnect(c.id)}
           />
