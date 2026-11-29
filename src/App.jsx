@@ -134,7 +134,7 @@ export default function App() {
                   <Route path="ancestry" element={<PersonAncestry />} />
                   <Route path="scrapbook" element={<PersonScrapbook />} />
                   <Route path="scrapbook/:collectionId" element={<PersonScrapbook />} />
-                  <Route path="travel" element={<PersonTravel />} />
+                  <Route path="travel" element={<Can flag="CAN_VIEW_MAP" fallback={<NotOpen what="Maps" />}><PersonTravel /></Can>} />
                 </Route>
                 <Route path="/biographies" element={<BiographiesPage />} />
                 <Route path="/scrapbook" element={<ScrapbookPage />} />
@@ -155,7 +155,7 @@ export default function App() {
                   <Route path="/" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><GalleryPage /></Can>}>
                     <Route path="photo/*" element={null} />
                   </Route>
-                  <Route path="/places" element={<PlacesPage />} />
+                  <Route path="/places" element={<Can flag="CAN_VIEW_MAP" fallback={<NotOpen what="Maps" />}><PlacesPage /></Can>} />
                   <Route path="/upload" element={<UploadPage />} />
                 </Route>
 

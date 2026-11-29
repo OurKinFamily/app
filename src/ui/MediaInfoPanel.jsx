@@ -68,6 +68,7 @@ export function InfoPanel({
   // leaves them out without it; hiding the rows here keeps a fallback like
   // item.filename from filling them in anyway.
   const canInfo = useCan('CAN_VIEW_PHOTO_INFO')
+  const canMap = useCan('CAN_VIEW_MAP')
   const [editingDate, setEditingDate] = useState(false)
   const [editingPlace, setEditingPlace] = useState(false)
   // A supplied detail skips the fetch entirely — that's how the style guide
@@ -200,7 +201,7 @@ export function InfoPanel({
 
       {/* Full bleed: the panel's padding would otherwise frame it like a
           photograph, which it isn't. */}
-      {loc.latitude != null && (
+      {canMap && loc.latitude != null && (
         <div style={{ margin: '10px -16px 2px' }}>
           <PlaceMap lat={loc.latitude} lng={loc.longitude} />
         </div>

@@ -5,7 +5,8 @@ import { PersonHero } from '../ui/PersonHero'
 import { LoadingDots } from '../ui/LoadingDots'
 import { AvatarPicker } from '../components/AvatarPicker'
 import { getPerson, getPhotos, getRelatives } from '../lib/api'
-import { useIsAdmin } from '../contexts/MeContext'
+import { useIsAdmin, useMe } from '../contexts/MeContext'
+import { can } from '../lib/can'
 import { C } from '../ui/tokens'
 
 /**
@@ -29,7 +30,7 @@ const TABS = [
   { to: 'timeline', label: 'Timeline' },
   { to: 'ancestry', label: 'Ancestry' },
   { to: 'scrapbook', label: 'Scrapbook' },
-  { to: 'travel', label: 'Travel' },
+  { to: 'travel', label: 'Travel', flag: 'CAN_VIEW_MAP' },   // it's a map
 ]
 
 const IMAGE = /\.(jpe?g|png|heic|heif|webp)$/i
@@ -38,6 +39,8 @@ export function PersonPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const isAdmin = useIsAdmin()
+  const { me } = useMe()
+  const tabs = TABS.filter(t => !t.flag || can(me, t.flag))
   const [person, setPerson] = useState(null)
   const [relatives, setRelatives] = useState(null)
   const [photoSet, setPhotoSet] = useState({ forId: null, paths: [] })
@@ -94,7 +97,7 @@ export function PersonPage() {
           borderBottom: `1px solid ${C.border}`, overflowX: 'auto',
         }}
       >
-        {TABS.map(t => (
+        {tabs.map(t => (
           <NavLink
             key={t.to}
             to={t.to}
