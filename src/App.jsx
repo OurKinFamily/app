@@ -10,6 +10,7 @@ import { Layout } from './layouts/Layout'
 import { GalleryPage } from './pages/GalleryPage'
 import { FavoritesPage } from './pages/FavoritesPage'
 import { CirclePhotosPage } from './pages/CirclePhotosPage'
+import { TogetherPage } from './pages/TogetherPage'
 import { AlbumsPage } from './pages/AlbumsPage'
 import { AlbumPage } from './pages/AlbumPage'
 import { PeoplePage } from './pages/PeoplePage'
@@ -151,7 +152,13 @@ export default function App() {
                 <Route path="/albums/:id" element={<AlbumPage />}>
                   <Route path="photo/*" element={null} />
                 </Route>
+                <Route path="/together/:id" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><TogetherPage /></Can>}>
+                  <Route path="photo/*" element={null} />
+                </Route>
                 <Route path="/favorites" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><FavoritesPage /></Can>}>
+                  <Route path="photo/*" element={null} />
+                </Route>
+                <Route path="/favorites/by/:personId" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><FavoritesPage /></Can>}>
                   <Route path="photo/*" element={null} />
                 </Route>
                 <Route path="/search" element={<Can flag="CAN_SEARCH" fallback={<NotOpen what="Search" are="isn't" />}><SearchPage /></Can>} />

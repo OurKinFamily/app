@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Avatar } from './Avatar'
 import { lifespan } from '../lib/lifespan'
 import { mediaUrl, thumbUrl } from '../lib/media'
-import { displayName } from '../lib/people'
+import { displayName, otherName } from '../lib/people'
 import { useRelationship } from '../lib/useRelationship'
 import { usePersonStats } from '../lib/usePersonStats'
 
@@ -157,6 +157,10 @@ export function PersonHero({ person, photos, isAdmin, onPickAvatar }) {
         }}>
           {displayName(person)}
         </h1>
+        {/* The name they go by, when it isn't just their first name. */}
+        {otherName(person) && (
+          <div style={{ fontSize: 16, opacity: 0.9, marginTop: 6 }}>&ldquo;{otherName(person)}&rdquo;</div>
+        )}
 
         {facts && (
           <div style={{ fontSize: 14, opacity: 0.85, marginTop: 7 }}>{facts}</div>

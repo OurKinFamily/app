@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Images } from 'lucide-react'
 import { PersonHero } from '../ui/PersonHero'
 import { LoadingDots } from '../ui/LoadingDots'
 import { AvatarPicker } from '../components/AvatarPicker'
@@ -95,9 +95,21 @@ function PersonPageFor() {
 
   return (
     <div>
-      <button type="button" onClick={() => navigate('/people')} style={backButton}>
-        <ArrowLeft size={15} /> People
-      </button>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <button type="button" onClick={() => navigate('/people')} style={backButton}>
+          <ArrowLeft size={15} /> People
+        </button>
+        {/* #134: the photos with both of you in them. Not on your own page. */}
+        {!own && me?.person?.id && can(me, 'CAN_VIEW_PHOTOS') && (
+          <NavLink to={`/together/${id}`} style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 13px',
+            borderRadius: 15, border: `1px solid ${C.border}`, color: C.text, textDecoration: 'none',
+            fontSize: 12.5,
+          }}>
+            <Images size={14} /> See photos with you
+          </NavLink>
+        )}
+      </div>
 
       <PersonHero
         person={person}

@@ -4,7 +4,7 @@ import { BookOpen, Lock, Unlock } from 'lucide-react'
 import { CollectionCard } from '../ui/CollectionCard'
 import { LoadingDots } from '../ui/LoadingDots'
 import { lifespan } from '../lib/lifespan'
-import { displayName } from '../lib/people'
+import { displayName, otherName } from '../lib/people'
 import { mediaUrl, mediumUrl } from '../lib/media'
 import { useIsAdmin } from '../contexts/MeContext'
 import { C } from '../ui/tokens'
@@ -13,14 +13,6 @@ import { DEFAULT_FAMILY } from '../lib/familyFilters'
 
 const KEEP = 'v2-biographies-family'
 
-// "Known as", when it adds something: not empty, not the full name, and not
-// simply their first name.
-function nickname(p) {
-  const k = (p.known_as || '').trim()
-  const name = (p.name || '').trim()
-  if (!k || k === name || k === name.split(/\s+/)[0]) return null
-  return `“${k}”`
-}
 
 /**
  * The people whose stories have been written down.
@@ -93,7 +85,7 @@ export function BiographiesPage() {
               // Full name first, the name they went by after it (Stephen) —
               // unless it's just their first name again.
               title={p.name || displayName(p)}
-              subtitle={[nickname(p), lifespan(p)].filter(Boolean).join(' · ') || undefined}
+              subtitle={[otherName(p) && `“${otherName(p)}”`, lifespan(p)].filter(Boolean).join(' · ') || undefined}
               cover={p.cover_image ? mediumUrl(p.cover_image)
                 : p.avatar ? mediaUrl(p.avatar) : null}
               coverAlt=""
