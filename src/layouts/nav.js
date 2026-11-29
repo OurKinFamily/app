@@ -25,6 +25,7 @@ export const NAV = [
     heading: 'People & places',
     items: [
       { to: '/people', label: 'People', icon: Users },
+      { to: '/circles', label: 'Circles', icon: Users2, needs: 'admin' },
       { to: '/places', label: 'Places', icon: MapPin, needs: 'gallery' },
       { to: '/family', label: 'Family tree', icon: Trees },
       { to: '/biographies', label: 'Biographies', icon: BookOpen },
@@ -40,7 +41,6 @@ export const NAV = [
       { to: '/faces/suggestions', label: 'Face suggestions', icon: Wand2 },
       { to: '/faces/unassigned', label: 'Unassigned faces', icon: UserPlus },
       { to: '/faces/assigned', label: 'Assigned faces', icon: UserCheck },
-      { to: '/circles', label: 'Circles', icon: Users2 },
       { to: '/suggestions', label: 'Suggestions', icon: Sparkles },
     ],
   },
