@@ -143,7 +143,7 @@ export default function App() {
                 <Route path="/albums/:id" element={<AlbumPage />}>
                   <Route path="photo/*" element={null} />
                 </Route>
-                <Route path="/favorites" element={<FavoritesPage />}>
+                <Route path="/favorites" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><FavoritesPage /></Can>}>
                   <Route path="photo/*" element={null} />
                 </Route>
                 <Route path="/search" element={<Can flag="CAN_SEARCH" fallback={<NotOpen what="Search" are="isn't" />}><SearchPage /></Can>} />

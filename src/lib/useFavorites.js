@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useCan } from '../contexts/MeContext'
 
 // API-backed per-user favorites. Identity comes from the Cloudflare Access
 // header on the backend (`/api/me/favorites`). The hook keeps a shared
@@ -68,5 +69,9 @@ export function useFavorites() {
     }
   }, [])
 
-  return { favs, toggle }
+  // No CAN_FAVORITE, no toggle — and every heart in the app (tiles, the
+  // lightbox, the map) is drawn only when it's handed one, so they all go.
+  // The ones already marked still show on the Favorites page.
+  const canFavorite = useCan('CAN_FAVORITE')
+  return { favs, toggle: canFavorite ? toggle : null }
 }

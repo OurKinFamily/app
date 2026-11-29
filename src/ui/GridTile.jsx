@@ -47,11 +47,12 @@ function GridTileBase({
 
           {/* A favourited heart stays put: state worth seeing across a whole
               grid, not a control you reach for. */}
-          {favourited
+          {/* No toggle (no CAN_FAVORITE) means no heart at all. */}
+          {onToggleFavourite && (favourited
             ? <MediaTile.Favourite favourited onChange={() => onToggleFavourite(item)} />
             : <MediaTile.OnHover>
                 <MediaTile.Favourite onChange={() => onToggleFavourite(item)} />
-              </MediaTile.OnHover>}
+              </MediaTile.OnHover>)}
         </MediaTile.Top>
 
         {item.is_video && formatDuration(item.duration) && (
