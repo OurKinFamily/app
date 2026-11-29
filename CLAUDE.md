@@ -62,7 +62,7 @@ cannot reach:
 |---|---|
 | People, biographies, albums, favourites, scrapbook, search | anybody signed in |
 | The gallery, places, upload | `can_see_gallery` — owner + Cayce |
-| Faces, groups, suggestions, admin, design | admins |
+| Faces, circles, suggestions, admin, design | admins |
 
 ## API
 

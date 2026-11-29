@@ -51,6 +51,18 @@ export const ENTITLEMENT_GROUPS = [
     ],
   },
   {
+    // Circles both grant things (see SCOPES: "people in their circles") and are
+    // things you can change. Careful: if a circle decides what someone can see,
+    // letting them edit its members lets them widen their own view.
+    group: 'Circles',
+    items: [
+      ['CAN_VIEW_CIRCLES', 'See circles and who is in them', 'circles'],
+      ['CAN_CREATE_CIRCLES', 'Start new circles', null],
+      ['CAN_EDIT_CIRCLES', 'Rename, describe or delete circles', 'circles'],
+      ['CAN_EDIT_CIRCLE_MEMBERS', 'Add or remove people from circles', 'circles'],
+    ],
+  },
+  {
     group: 'People',
     items: [
       ['CAN_EDIT_PEOPLE', 'Edit names, dates and facts about people', 'people'],
@@ -76,13 +88,20 @@ export const SCOPES = {
     ['all', 'all photos they can see'],
     ['in', "photos they're in"],
     ['family', 'photos of them & immediate family'],
+    ['circles', 'photos of people in their circles'],
     ['added', 'things they added'],
   ],
   people: [
     ['all', 'anyone they can see'],
     ['self', 'only themselves'],
     ['family', 'them & immediate family'],
+    ['circles', 'people in their circles'],
     ['branch', 'their branch of the tree'],
+  ],
+  circles: [
+    ['all', 'all circles they can see'],
+    ['member', "circles they're in"],
+    ['made', 'circles they started'],
   ],
 }
 
@@ -95,20 +114,25 @@ export const ROLES = {
     CAN_VIEW_BIOGRAPHIES: 'all', CAN_VIEW_FACES: 'all',
     CAN_EDIT_DESCRIPTIONS: 'in', CAN_CREATE_ALBUMS: null,
     CAN_DOWNLOAD_ORIGINALS: 'family', CAN_EDIT_PEOPLE: 'self',
+    CAN_OPEN_CIRCLES: null, CAN_VIEW_CIRCLES: 'member', CAN_CREATE_CIRCLES: null,
+    CAN_EDIT_CIRCLES: 'made',
   },
   Cousin: {
     CAN_OPEN_ALBUMS: null, CAN_OPEN_FAVOURITES: null, CAN_OPEN_PEOPLE: null,
     CAN_OPEN_FAMILY_TREE: null, CAN_OPEN_BIOGRAPHIES: null,
     CAN_VIEW_BIOGRAPHIES: 'family', CAN_VIEW_FACES: 'all',
+    CAN_VIEW_CIRCLES: 'member',
   },
-  Curator: { CAN_OPEN_USERS: null, CAN_INVITE: null, CAN_REVIEW_JOIN_REQUESTS: null, CAN_MANAGE_USERS: null },
+  Curator: { CAN_OPEN_USERS: null, CAN_OPEN_ROLES: null, CAN_OPEN_CIRCLES: null,
+    CAN_VIEW_CIRCLES: 'all', CAN_EDIT_CIRCLES: 'all', CAN_EDIT_CIRCLE_MEMBERS: 'all',
+    CAN_INVITE: null, CAN_REVIEW_JOIN_REQUESTS: null, CAN_MANAGE_USERS: null },
 }
 
 /** One line on what each role is for. */
 export const ROLE_ABOUT = {
   Family: 'Close family: the whole archive, captions on photos they\'re in, facts about themselves.',
   Cousin: 'Extended family: the tree, biographies of their side, and photos of their family.',
-  Curator: 'Helps run the archive: invites, join requests, users.',
+  Curator: 'Helps run the archive: invites, join requests, users, circles.',
 }
 
 /** Per-user extras, keyed by user id. Anything missing = role defaults only. */
@@ -122,6 +146,8 @@ export const USER_DETAIL = {
       CAN_TAG_FACES: { scope: 'all' },
       CAN_EDIT_DESCRIPTIONS: { scope: 'all' },
       CAN_DOWNLOAD_ORIGINALS: { off: true },
+      CAN_EDIT_CIRCLE_MEMBERS: { scope: 'made' },
+      CAN_VIEW_FACES: { scope: 'circles' },
     },
     filters: [],
     stats: { logins30: 9, edits: 27, favourites: 41, joined: 'Oct 2026' },
@@ -141,6 +167,7 @@ export const USER_DETAIL = {
     overrides: {},
     filters: [
       { kind: 'relative', label: 'Owen and his immediate family' },
+      { kind: 'circles', label: "People in Owen's circles: Ward cousins, Lake house crew" },
       { kind: 'date', label: 'Taken 2000 or later' },
     ],
     stats: { logins30: 0, edits: 0, favourites: 3, joined: 'Jul 2026' },

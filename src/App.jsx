@@ -69,6 +69,9 @@ const MOVED = [
   ['/manage/people', '/people'],
   ['/manage/faces', '/faces/suggestions'],
   ['/admin/filesystem', '/admin/analytics'],
+  // "Groups" became "Circles" (2026-11-29) — the warmer word, and the one the
+  // person page already used.
+  ['/groups', '/circles'],
 ]
 
 /**
@@ -79,9 +82,11 @@ const MOVED = [
  * /manage/people/abc/timeline lands on /people/abc/timeline rather than on a
  * shrug.
  */
-function Moved({ strip }) {
+function Moved({ strip, to = '' }) {
   const { pathname, search } = useLocation()
   let rest = pathname.slice(strip.length) || '/'
+  // A renamed section keeps everything after its old name: /groups/abc → /circles/abc.
+  if (to) return <Navigate to={`${to}${rest === '/' ? '' : rest}${search}`} replace />
   // /gallery/2019 was the gallery filtered to a year. The year is not part of
   // the path any more, so it lands on the gallery rather than on a /2019 that
   // has never existed. Spelling this as a route instead — /gallery/:year —
@@ -160,8 +165,8 @@ export default function App() {
                   <Route path="/faces/unassigned" element={<UnassignedFaces />} />
                   <Route path="/faces/assigned" element={<AssignedFaces />} />
                   <Route path="/faces/similar" element={<SimilarFaces />} />
-                  <Route path="/groups" element={<GroupsPage />} />
-                  <Route path="/groups/:id" element={<GroupPage />} />
+                  <Route path="/circles" element={<GroupsPage />} />
+                  <Route path="/circles/:id" element={<GroupPage />} />
                   <Route path="/suggestions" element={<SuggestionsPage />} />
                   <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
                   <Route path="/admin/overview" element={<OverviewPage />} />
@@ -190,6 +195,7 @@ export default function App() {
                 <Route path="/v2/*" element={<Moved strip="/v2" />} />
                 <Route path="/gallery/*" element={<Moved strip="/gallery" />} />
                 <Route path="/manage/*" element={<Moved strip="/manage" />} />
+                <Route path="/groups/*" element={<Moved strip="/groups" to="/circles" />} />
               </Route>
             </Route>
           </Routes>

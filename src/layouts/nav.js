@@ -40,7 +40,7 @@ export const NAV = [
       { to: '/faces/suggestions', label: 'Face suggestions', icon: Wand2 },
       { to: '/faces/unassigned', label: 'Unassigned faces', icon: UserPlus },
       { to: '/faces/assigned', label: 'Assigned faces', icon: UserCheck },
-      { to: '/groups', label: 'Groups', icon: Users2 },
+      { to: '/circles', label: 'Circles', icon: Users2 },
       { to: '/suggestions', label: 'Suggestions', icon: Sparkles },
     ],
   },

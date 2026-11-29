@@ -65,7 +65,7 @@ export function AddToGroup({ personId, onAdded, onCancel }) {
             autoFocus
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Find a group"
+            placeholder="Find a circle"
             style={field}
           />
           <div style={{ maxHeight: 190, overflowY: 'auto', marginTop: 6 }}>

@@ -51,7 +51,7 @@ export function PersonCircles() {
     }}>
       <section>
         <Heading
-          label="Groups"
+          label="Circles"
           count={groups.length}
           canAdd={isAdmin}
           open={adding === 'group'}
@@ -67,7 +67,7 @@ export function PersonCircles() {
         )}
 
         {groups.map(g => (
-          <Link key={g.id} to={`/groups/${g.id}`} style={card}>
+          <Link key={g.id} to={`/circles/${g.id}`} style={card}>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 13.5, color: C.text }}>
                 {g.name}
@@ -83,7 +83,7 @@ export function PersonCircles() {
         ))}
 
         {groups.length === 0 && adding !== 'group' && (
-          <Empty>Not in any groups yet.</Empty>
+          <Empty>Not in any circles yet.</Empty>
         )}
       </section>
 

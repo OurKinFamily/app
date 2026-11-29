@@ -49,7 +49,7 @@ export function NewGroupDialog({ onClose, onCreated }) {
 
   return (
     <Modal
-      title="New group"
+      title="New circle"
       onClose={onClose}
       footer={
         <>

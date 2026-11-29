@@ -50,7 +50,7 @@ export function GroupsPage() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0 18px', flexWrap: 'wrap' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>Groups</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>Circles</h1>
         <span style={{ fontSize: 13, color: C.muted }}>
           {shown.length === groups.length ? groups.length : `${shown.length} of ${groups.length}`}
         </span>
@@ -64,8 +64,8 @@ export function GroupsPage() {
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Search groups"
-            aria-label="Search groups"
+            placeholder="Search circles"
+            aria-label="Search circles"
             style={{
               border: 0, background: 'transparent', outline: 'none',
               font: 'inherit', fontSize: 13, color: C.text, width: '100%',
@@ -81,7 +81,7 @@ export function GroupsPage() {
 
       {shown.length === 0 && (
         <p style={{ fontSize: 13.5, color: C.muted }}>
-          {query ? `Nothing matches “${query}”.` : 'No groups yet.'}
+          {query ? `Nothing matches “${query}”.` : 'No circles yet.'}
         </p>
       )}
 
@@ -100,7 +100,7 @@ export function GroupsPage() {
             gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
           }}>
             {kind.groups.map(g => (
-              <GroupRow key={g.id} group={g} onOpen={() => navigate(`/groups/${g.id}`)} />
+              <GroupRow key={g.id} group={g} onOpen={() => navigate(`/circles/${g.id}`)} />
             ))}
           </div>
         </section>
@@ -109,7 +109,7 @@ export function GroupsPage() {
       {creating && (
         <NewGroupDialog
           onClose={() => setCreating(false)}
-          onCreated={id => { setCreating(false); load(); navigate(`/groups/${id}`) }}
+          onCreated={id => { setCreating(false); load(); navigate(`/circles/${id}`) }}
         />
       )}
     </div>
