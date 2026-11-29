@@ -38,7 +38,18 @@ const TABS = [
 
 const IMAGE = /\.(jpe?g|png|heic|heif|webp)$/i
 
+/**
+ * A fresh page per person. Going from someone's page straight to another's
+ * (the header avatar, a relative's name) keeps the same route, so React kept
+ * this component and its state — half the page showed the new person and half
+ * the old (bug, 2026-11-29). Keyed on the id, everything starts over.
+ */
 export function PersonPage() {
+  const { id } = useParams()
+  return <PersonPageFor key={id} />
+}
+
+function PersonPageFor() {
   const { id } = useParams()
   const navigate = useNavigate()
   const may = usePersonPermissions()
