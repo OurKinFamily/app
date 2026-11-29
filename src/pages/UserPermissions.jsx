@@ -1,37 +1,35 @@
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { C } from '../ui/tokens'
-import { EntitlementGrid } from '../ui/admin/users/EntitlementGrid'
-import { VisibilityPanel } from '../ui/admin/users/VisibilityPanel'
+import { card } from '../ui/admin/users/userStyles'
 
 /**
- * The two layers, in the order they apply: what exists for them, then what
- * they can do to it.
+ * NOT WIRED YET — says so, rather than showing sample permissions that look real.
+ *
+ * TODO(auth): bring back the two-layer editor once the api can read and save it:
+ *   - GET  /admin/users/{id}/permissions → roles, overrides, visibility grants
+ *   - PUT  … to save, with an audit_log row per change (Core Rule 2)
+ * The design is built and waiting:
+ *   <VisibilityPanel key={user.id} filters={…} />            (ui/admin/users/VisibilityPanel)
+ *   <EntitlementGrid key={user.id} roles={…} overrides={…} /> (ui/admin/users/EntitlementGrid)
+ * — see git history of this file for the full layout (Layer 1 / Layer 2 headings).
  */
 export function UserPermissions() {
-  const { user, d, locked } = useOutletContext()
+  const { user } = useOutletContext()
   return (
-    <div style={{ maxWidth: 820 }}>
-      <Layer n={1} title="What they can see"
-             hint="Which photos and people exist for them at all. Everything below happens inside this." />
-      <VisibilityPanel key={user.id} filters={d.filters} locked={locked} />
-      <Layer n={2} title="What they can do with it"
-             hint="Pages they can open, each action, and which of the photos or people they can see it reaches." />
-      <EntitlementGrid key={user.id} roles={user.roles} overrides={d.overrides} locked={locked} />
-    </div>
-  )
-}
-
-function Layer({ n, title, hint }) {
-  return (
-    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '4px 0 10px' }}>
-      <span style={{
-        width: 24, height: 24, borderRadius: '50%', background: C.activeText, color: '#fff',
-        display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600, flexShrink: 0,
-      }}>{n}</span>
-      <div>
-        <h2 style={{ fontSize: 15, fontWeight: 500, margin: 0 }}>{title}</h2>
-        <div style={{ fontSize: 13, color: C.muted }}>{hint}</div>
-      </div>
+    <div style={{ ...card, padding: 20, maxWidth: 720 }}>
+      <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 8px' }}>Not hooked up yet</h2>
+      <p style={{ margin: '0 0 10px', fontSize: 14, color: C.muted }}>
+        {user.owner
+          ? 'This is the owner account — it can do and see everything, always.'
+          : 'Permissions aren’t enforced yet, so this account can look around but can’t change anything.'}
+      </p>
+      {!user.owner && (
+        <p style={{ margin: 0, fontSize: 14, color: C.muted }}>
+          This is where you'll choose what {user.name.split(' ')[0]} can see and do.{' '}
+          <Link to="/admin/roles" style={{ color: C.activeText, textDecoration: 'none' }}>Roles</Link>{' '}
+          are set up the same way.
+        </p>
+      )}
     </div>
   )
 }
