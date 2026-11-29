@@ -116,8 +116,9 @@ export function InfoPanel({
         padding: '10px 16px 48px', boxSizing: 'border-box',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-        {wide && (
+      {/* No "Info" heading — the panel is self-evident; just the way to close it. */}
+      {wide && (
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
           <button
             type="button" aria-label="Hide details" onClick={onClose}
             style={{
@@ -128,9 +129,8 @@ export function InfoPanel({
           >
             <X size={16} />
           </button>
-        )}
-        <h2 style={{ fontSize: 15, fontWeight: 500, margin: 0 }}>Info</h2>
-      </div>
+        </div>
+      )}
 
       {/* Writing about a photograph is half of what an archive is for, so this
           sits above the metadata rather than under it. */}

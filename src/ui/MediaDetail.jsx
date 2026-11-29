@@ -60,6 +60,7 @@ export function MediaDetail({
   detail,                  // supplied by the style guide; otherwise fetched
   onRedate,
   onRelocate,
+  onDescribe,
   // Anything that changes who is in the photograph. Bumped revision after.
   onAssignFace, onCreatePerson, onDismissFace, onUnassignFace, onRejectGuess,
   onPrev,
@@ -95,7 +96,10 @@ export function MediaDetail({
   // face does not change the file, so there is no version to key on — without
   // this the panel showed the face as unidentified until a reload.
   const [revision, setRevision] = useState(0)
-  const afterFaceChange = fn => fn && (async (...args) => {
+  // Anything that changes what the info panel shows — who is in it, when,
+  // where, what it says — refetches the detail afterwards. Date, place and
+  // caption didn't, so an edit looked unsaved until the page was reloaded.
+  const afterChange = fn => fn && (async (...args) => {
     await fn(...args)
     setRevision(r => r + 1)
   })
@@ -301,13 +305,16 @@ export function MediaDetail({
           onDetail={setDetailData}
           hoveredFace={hoveredFace}
           onHoverFace={setHoveredFace}
-          onRedate={onRedate}
-          onRelocate={onRelocate}
-          onAssignFace={afterFaceChange(onAssignFace)}
-          onCreatePerson={afterFaceChange(onCreatePerson)}
-          onDismissFace={afterFaceChange(onDismissFace)}
-          onUnassignFace={afterFaceChange(onUnassignFace)}
-          onRejectGuess={afterFaceChange(onRejectGuess)}
+          onRedate={afterChange(onRedate)}
+          onRelocate={afterChange(onRelocate)}
+          // Passed straight through, at last: it arrived here and stopped, so
+          // the caption field saved to nobody and said nothing.
+          onDescribe={afterChange(onDescribe)}
+          onAssignFace={afterChange(onAssignFace)}
+          onCreatePerson={afterChange(onCreatePerson)}
+          onDismissFace={afterChange(onDismissFace)}
+          onUnassignFace={afterChange(onUnassignFace)}
+          onRejectGuess={afterChange(onRejectGuess)}
           revision={revision}
           naming={namingFace}
           onNaming={setNamingFace}

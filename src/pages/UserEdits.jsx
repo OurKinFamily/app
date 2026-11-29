@@ -1,24 +1,147 @@
-import { useOutletContext } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
+import { thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
+import { Pill } from '../ui/admin/users/UserBits'
 import { card } from '../ui/admin/users/userStyles'
+import { changesBy, undoBatch, undoChange } from '../lib/changes'
+import { describeValue, groupChanges, timeLabel } from '../lib/describeChange'
 
 /**
- * NOT WIRED YET — edits aren't recorded anywhere a page can read them.
+ * Everything this person changed, newest first, in plain words — each linking
+ * to the photo it changed, each undoable (Core Rule 2). Undo is a new change,
+ * not an erasure: the undone edit stays in the list, struck through, and the
+ * undo appears above it as its own line. A bulk edit is one row, "Undo all N".
  *
- * TODO(auth): needs the change log (Core Rule 2: every change keeps its old and
- * new value, undo = a new change). When it exists, bring back the designed list
- * — plain-English sentences, a thumbnail linking to what changed, Undo / Undo all
- * N — from this file's git history (it used ui/admin/users/editsFixtures.js).
+ * From the change log (api app/routers/changes.py). Today: a photo's date,
+ * place and caption; faces, people and albums join as they're wired.
  */
 export function UserEdits() {
   const { user } = useOutletContext()
+  const [days, setDays] = useState(null)
+  const [error, setError] = useState(null)
+  const first = user.name.split(' ')[0]
+
+  const load = useCallback(() => {
+    changesBy(user.id).then(c => setDays(groupChanges(c))).catch(e => setError(e.message))
+  }, [user.id])
+  useEffect(load, [load])
+
+  if (error) return <p style={{ color: C.muted, fontSize: 14 }}>{error}</p>
+  if (!days) return null
+  if (!days.length) {
+    return <p style={{ color: C.muted, fontSize: 14 }}>{first} hasn’t changed anything yet.</p>
+  }
   return (
-    <div style={{ ...card, padding: 20, maxWidth: 720 }}>
-      <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 8px' }}>Nothing recorded yet</h2>
-      <p style={{ margin: 0, fontSize: 14, color: C.muted }}>
-        Every change {user.name.split(' ')[0]} makes will be listed here, in plain words, each with an
-        undo. Edit history isn't being recorded yet — it comes with the change log.
-      </p>
+    <div style={{ maxWidth: 820 }}>
+      {days.map(({ day, items }) => (
+        <section key={day} style={{ marginBottom: 22 }}>
+          <h2 style={{ fontSize: 13, fontWeight: 500, color: C.muted, margin: '0 0 8px' }}>{day}</h2>
+          <div style={{ ...card, overflow: 'hidden' }}>
+            {items.map((c, i) => <EditRow key={c.id} change={c} first={!i} onDone={load} />)}
+          </div>
+        </section>
+      ))}
     </div>
   )
+}
+
+function EditRow({ change: c, first, onDone }) {
+  const [problem, setProblem] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const count = c.members.length
+  const undone = c.members.every(m => m.undone_by)
+  const canUndo = c.members.some(m => m.can_undo)
+
+  async function undo() {
+    setBusy(true)
+    setProblem(null)
+    try {
+      if (count > 1) {
+        const r = await undoBatch(c.batch_id)
+        if (r.skipped.length) {
+          setProblem(`${r.skipped.length} of ${count} had been changed again since, so they were left as they are.`)
+        }
+      } else {
+        await undoChange(c.id)
+      }
+      onDone()
+    } catch (e) {
+      setProblem(e.newer
+        ? `${e.message} ${e.newer.by_name || 'Someone'} changed it to ${describeValue(c.field, e.newer.after)}.`
+        : e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const photo = `/photo/${c.thing_id}`
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
+                  borderTop: first ? 0 : `1px solid ${C.border}`,
+                  // An undone edit is history, not news: faded as well as struck through.
+                  opacity: undone ? 0.5 : 1 }}>
+      <Link to={photo} style={{ flexShrink: 0, lineHeight: 0 }}>
+        <img src={thumbUrl(c.thing_id)} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} />
+      </Link>
+      <div style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.45 }}>
+        <div style={{ color: undone ? C.muted : C.text }}>
+          <FieldChip field={c.field} />
+          <span style={{ textDecoration: undone ? 'line-through' : 'none' }}>
+            <Sentence c={c} count={count} to={photo} />
+          </span>
+        </div>
+        <div style={{ fontSize: 12.5, color: C.muted }}>
+          {timeLabel(new Date(c.created_at))}{undone && ' · undone'}
+        </div>
+        {problem && <div role="alert" style={{ fontSize: 13, color: '#b3261e', marginTop: 4 }}>{problem}</div>}
+      </div>
+      {!undone && canUndo && (
+        <Pill onClick={undo} disabled={busy}>{count > 1 ? `Undo all ${count}` : 'Undo'}</Pill>
+      )}
+    </div>
+  )
+}
+
+// What kind of change, at a glance — the change log's `field`. Soft tints
+// with a darker text of the same hue, so the label stays readable.
+const FIELDS = {
+  date: { label: 'Date', bg: '#e8f0fe', fg: '#174ea6' },       // blue
+  place: { label: 'Place', bg: '#e6f4ea', fg: '#137333' },     // green
+  caption: { label: 'Caption', bg: '#fef7e0', fg: '#8a5300' }, // amber
+}
+const OTHER = { bg: C.surface, fg: C.muted }
+
+function FieldChip({ field }) {
+  const f = FIELDS[field] || { ...OTHER, label: field }
+  return (
+    <span style={{
+      display: 'inline-block', marginRight: 8, padding: '1px 8px', borderRadius: 10,
+      fontSize: 11.5, fontWeight: 500, lineHeight: '18px', verticalAlign: 1,
+      background: f.bg, color: f.fg,
+    }}>
+      {f.label}
+    </span>
+  )
+}
+
+const link = { color: C.activeText, textDecoration: 'none', fontWeight: 500 }
+const b = t => <b style={{ fontWeight: 500 }}>{t}</b>
+
+/** The change, said the way you'd say it out loud. */
+function Sentence({ c, count = 1, to }) {
+  const thing = <Link to={to} style={link}>{count > 1 ? `${count} photos` : 'a photo'}</Link>
+  const from = describeValue(c.field, c.before)
+  const now = describeValue(c.field, c.after)
+  if (c.undoes) {
+    return <>Undid a change, putting the {c.field === 'caption' ? 'caption' : c.field} on {thing} back to {b(now || 'nothing')}</>
+  }
+  switch (c.field) {
+    case 'date': return <>Changed when {thing} was taken from {b(from)} to {b(now)}</>
+    case 'place': return <>Changed where {thing} was taken from {b(from)} to {b(now)}</>
+    case 'caption': return now
+      ? <>{from ? 'Rewrote' : 'Wrote'} the caption on {thing}: “{now}”</>
+      : <>Removed the caption from {thing}</>
+    default: return <>Changed {thing}</>
+  }
 }
