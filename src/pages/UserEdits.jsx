@@ -124,6 +124,7 @@ const FIELDS = {
   image: { label: 'Picture', bg: '#f3e8fd', fg: '#7627bb' },    // purple
   tag: { label: 'Tag', bg: '#e4f7fb', fg: '#00727f' },          // teal
   hidden: { label: 'Hidden', bg: '#eceff1', fg: '#455a64' },    // slate
+  heritage: { label: 'Heritage', bg: '#efebe9', fg: '#5d4037' },  // sepia
   face: { label: 'Face', bg: '#fce4ec', fg: '#ad1457' },         // pink
   person: { label: 'Person', bg: '#e8eaf6', fg: '#3949ab' },     // indigo
   album: { label: 'Album', bg: '#fff3e0', fg: '#b45309' },       // orange
@@ -222,6 +223,11 @@ function Sentence({ c, count = 1, to }) {
     return c.after?.hidden
       ? <>{c.undoes ? 'Undid a change, hiding' : 'Hid'} {thing} from the gallery</>
       : <>{c.undoes ? 'Undid a change, bringing' : 'Brought'} {thing} back into the gallery</>
+  }
+  if (c.field === 'heritage') {
+    return c.after?.heritage
+      ? <>{c.undoes ? 'Undid a change, marking' : 'Marked'} {thing} as a heritage photo</>
+      : <>{c.undoes ? 'Undid a change, so' : 'Said'} {thing} {c.undoes ? 'is no longer' : 'isn’t'} a heritage photo</>
   }
   if (c.undoes) {
     return <>Undid a change, putting the {c.field === 'caption' ? 'caption' : c.field} on {thing} back to {b(now || 'nothing')}</>

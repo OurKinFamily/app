@@ -47,7 +47,9 @@ function groupItems(items, now = new Date()) {
   const buckets = new Map()
 
   for (const it of items) {
-    if (!it.timestamp) { undated.push(it); continue }
+    // A date that isn't text can't be grouped — it once arrived as a Neo4j
+    // object and crashed the page. Treat it as undated rather than fall over.
+    if (!it.timestamp || typeof it.timestamp !== 'string') { undated.push(it); continue }
     const ym = it.timestamp.slice(0, 7)
     const key = ym === thisMonth ? it.timestamp.slice(0, 10) : ym
     if (!buckets.has(key)) buckets.set(key, [])
