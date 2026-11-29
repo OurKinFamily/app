@@ -50,14 +50,16 @@ export function PeopleSection({
             >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Link
-              // A person's page needs CAN_VIEW_PEOPLE; without it the name is
-              // just a name, not a link to a page that would refuse them.
-              to={p.id && may.seePeople !== false ? `/people/${p.id}` : '#'}
+              // A person's page needs CAN_VIEW_PEOPLE, and the person must be
+              // in the viewer's scope (`linkable: false` from the api) —
+              // otherwise the name is just a name, not a link to a page that
+              // would refuse them.
+              to={p.id && may.seePeople !== false && p.linkable !== false ? `/people/${p.id}` : '#'}
               // The face in front of you is one moment of a person; the page
               // behind the name is the rest of them. Not wrapping the crop
               // too: clicking a face means "who is this", which the pencil
               // already answers.
-              onClick={e => { if (!p.id || may.seePeople === false) e.preventDefault() }}
+              onClick={e => { if (!p.id || may.seePeople === false || p.linkable === false) e.preventDefault() }}
               // flex 1 so the name takes the row and the × is pushed to the
               // far edge, well away from what you are actually aiming at.
               style={{

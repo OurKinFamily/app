@@ -28,8 +28,9 @@ export function AlbumPeople({ people }) {
       {people.map(p => (
         <Link
           key={p.id || p.name}
-          to={p.id ? `/people/${p.id}` : '#'}
-          onClick={e => { if (!p.id) e.preventDefault() }}
+          // Outside the viewer's scope (`linkable: false`): a name, not a link.
+          to={p.id && p.linkable !== false ? `/people/${p.id}` : '#'}
+          onClick={e => { if (!p.id || p.linkable === false) e.preventDefault() }}
           title={`${p.full_name || p.name} — ${p.appearances} ${p.appearances === 1 ? 'photograph' : 'photographs'}`}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,

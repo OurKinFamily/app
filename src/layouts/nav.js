@@ -29,7 +29,8 @@ export const NAV = [
       { to: '/places', label: 'Places', icon: MapPin, needs: 'gallery' },
       { to: '/family', label: 'Family tree', icon: Trees },
       { to: '/biographies', label: 'Biographies', icon: BookOpen },
-      { to: '/scrapbook', label: 'Scrapbook', icon: Notebook },
+      // Renamed from 'Scrapbook'; keeps the flag every grant already uses.
+      { to: '/scrapbook', label: 'Scrapbooks', flag: 'CAN_OPEN_SCRAPBOOK', icon: Notebook },
     ],
   },
   {

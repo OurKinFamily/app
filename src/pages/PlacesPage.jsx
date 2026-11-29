@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { PhotoMap } from '../ui/PhotoMap'
 import { C } from '../ui/tokens'
+import { FamilyFilter } from '../ui/FamilyFilter'
+import { DEFAULT_FAMILY } from '../lib/familyFilters'
+
+const KEEP = 'v2-places-family'
 
 /**
  * Places — the archive as a map.
@@ -12,14 +16,21 @@ import { C } from '../ui/tokens'
 export function PlacesPage() {
   const [points, setPoints] = useState([])
   const [loading, setLoading] = useState(true)
+  // Family chips, like Scrapbooks and Biographies; remembered in this browser.
+  const [family, setFamily] = useState(() => {
+    try { return localStorage.getItem(KEEP) || DEFAULT_FAMILY } catch { return DEFAULT_FAMILY }
+  })
 
   useEffect(() => {
-    fetch('/api/places/points')
+    try { localStorage.setItem(KEEP, family) } catch { /* not important */ }
+    let alive = true
+    fetch(`/api/places/points?family=${family}`)
       .then(r => (r.ok ? r.json() : { points: [] }))
-      .then(d => setPoints(d.points || []))
+      .then(d => { if (alive) setPoints(d.points || []) })
       .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [family])
 
   return (
     <div>
@@ -31,6 +42,7 @@ export function PlacesPage() {
           </span>
         )}
       </div>
+      <div style={{ marginBottom: 12 }}><FamilyFilter value={family} onChange={f => { setLoading(true); setFamily(f) }} /></div>
 
       <PhotoMap
         points={points}

@@ -9,6 +9,7 @@ import { GalleryOnly } from './components/GalleryOnly'
 import { Layout } from './layouts/Layout'
 import { GalleryPage } from './pages/GalleryPage'
 import { FavoritesPage } from './pages/FavoritesPage'
+import { CirclePhotosPage } from './pages/CirclePhotosPage'
 import { AlbumsPage } from './pages/AlbumsPage'
 import { AlbumPage } from './pages/AlbumPage'
 import { PeoplePage } from './pages/PeoplePage'
@@ -175,6 +176,9 @@ export default function App() {
                   <Route path="/faces/similar" element={<SimilarFaces />} />
                   <Route path="/circles" element={<GroupsPage />} />
                   <Route path="/circles/:id" element={<GroupPage />} />
+                  <Route path="/circles/:id/photos" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><CirclePhotosPage /></Can>}>
+                    <Route path="photo/*" element={null} />
+                  </Route>
                   <Route path="/suggestions" element={<SuggestionsPage />} />
                   <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
                   <Route path="/admin/overview" element={<OverviewPage />} />

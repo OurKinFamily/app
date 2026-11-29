@@ -13,6 +13,12 @@ export function pageFlag(label) {
   return 'CAN_OPEN_' + label.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '')
 }
 
+/** A sidebar item's flag: its own `flag` when renamed (so the label can
+ *  change without minting a new, ungranted flag), else from its label. */
+export function itemFlag(item) {
+  return item.flag || pageFlag(item.label)
+}
+
 /** The sidebar item that governs this path, or null if no page flag applies. */
 export function pageFor(pathname, nav) {
   let best = null
@@ -30,7 +36,7 @@ export function pageFor(pathname, nav) {
 /** The sidebar, cut down to the pages these entitlements open. Empty groups drop out. */
 export function visiblePages(nav, entitlements) {
   return nav
-    .map(group => ({ ...group, items: group.items.filter(item => pageFlag(item.label) in entitlements) }))
+    .map(group => ({ ...group, items: group.items.filter(item => itemFlag(item) in entitlements) }))
     .filter(group => group.items.length > 0)
 }
 
@@ -57,5 +63,5 @@ export function flagsFor(pathname, nav) {
   if (/^\/people\/[^/]+/.test(pathname)) return ['CAN_VIEW_PEOPLE']
   const page = pageFor(pathname, nav)
   if (!page) return []
-  return ALSO_NEEDS[page.to] ? [pageFlag(page.label), ALSO_NEEDS[page.to]] : [pageFlag(page.label)]
+  return ALSO_NEEDS[page.to] ? [itemFlag(page), ALSO_NEEDS[page.to]] : [itemFlag(page)]
 }

@@ -80,6 +80,7 @@ export function PersonFactsForm({ person, onSaved, onCancel }) {
   const [form, setForm] = useState(() => ({
     name: person.name || '', known_as: person.known_as || '',
     maiden_name: person.maiden_name || '',
+    sex: person.sex || '',
     birth_date: person.birth_date || '',
     birth_date_precision: person.birth_date_precision || 'full',
     birth_place: person.birth_place || '',
@@ -128,7 +129,15 @@ export function PersonFactsForm({ person, onSaved, onCancel }) {
         <Field label="Full name" required {...bind(form, set, 'name')} />
         <Field label="Known as" placeholder="Nickname" {...bind(form, set, 'known_as')} />
         <Field label="Maiden name" {...bind(form, set, 'maiden_name')} />
-        <div />
+        {/* Sex — it's what "your daughter" vs "your son" is worked out from. */}
+        <label style={{ display: 'block' }}>
+          <span style={labelStyle}>Sex</span>
+          <select value={form.sex} onChange={set('sex')} style={input}>
+            <option value="">Not recorded</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </label>
         <Field label="Born" placeholder="YYYY or YYYY-MM-DD" {...bind(form, set, 'birth_date')} />
         <Precision
           label="Born, how precisely"

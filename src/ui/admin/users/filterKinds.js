@@ -13,7 +13,7 @@ export const KINDS = [
   { kind: 'self', effect: 'grant', icon: User, pick: null, title: 'Photos of themself', always: true,
     hint: "Photos they're tagged in." },
   { kind: 'immediate_family', effect: 'grant', icon: UsersRound, pick: null, title: 'Their immediate family',
-    hint: 'Them, parents, partner, children and siblings — follows the tree as it grows.' },
+    hint: 'Them, parents, grandparents, partner, children, grandchildren, siblings, and those relatives’ spouses — follows the tree as it grows.' },
   { kind: 'extended_family', effect: 'grant', icon: UsersRound, pick: null, title: 'Their extended family',
     hint: 'Everyone joined to them by blood or marriage, however far — the whole family tree. Friends only appear in photos with family.' },
   { kind: 'people', effect: 'grant', icon: Users, pick: 'people', title: 'Photos of these people',

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, LayoutGrid, List, Search, X } from 'lucide-react'
+import { ChevronLeft, Images, LayoutGrid, List, Search, X } from 'lucide-react'
 import { GroupIcon } from '../ui/GroupIcon'
 import { GroupEditor } from '../ui/GroupEditor'
 import { AddMembers } from '../ui/AddMembers'
@@ -81,6 +81,12 @@ export function GroupPage() {
           </p>
         </div>
 
+        {/* Every photo with anyone from this circle in it. */}
+        {members.length > 0 && (
+          <Link to={`/circles/${id}/photos`} style={{ ...ghost, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
+            <Images size={14} /> Photos
+          </Link>
+        )}
         {may.edit && <button type="button" onClick={() => setEditing(true)} style={ghost}>Edit</button>}
 
         {may.remove && <span style={{ position: 'relative' }}>
