@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from './tokens'
+import { useCan } from '../contexts/MeContext'
 
 /**
  * Somebody's life, as they wrote it.
@@ -30,6 +31,8 @@ export function BiographyProse({ markdown }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [viewing])
 
+  const canPlay = useCan('CAN_PLAY_VIDEOS')
+
   const components = {
     img({ src, alt }) {
       if (isVideo(src)) {
@@ -40,13 +43,19 @@ export function BiographyProse({ markdown }) {
                 browser shows frame zero and the reader sees a black rectangle
                 with a play button — indistinguishable from something broken.
                 The poster is generated beside the file as <name>.poster.jpg. */}
-            <video
-              controls
-              preload="metadata"
-              poster={mediaUrl(`${src}.poster.jpg`)}
-              src={mediaUrl(src)}
-              style={media}
-            />
+            {canPlay ? (
+              <video
+                controls
+                preload="metadata"
+                poster={mediaUrl(`${src}.poster.jpg`)}
+                src={mediaUrl(src)}
+                style={media}
+              />
+            ) : (
+              // Videos not open to this reader: the still, and no player that
+              // would only fail.
+              <img src={mediaUrl(`${src}.poster.jpg`)} alt={alt || ''} style={media} />
+            )}
             {alt && <figcaption style={caption}>{alt}</figcaption>}
           </figure>
         )

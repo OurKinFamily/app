@@ -9,6 +9,7 @@ import { useLongPress, usePrefersReducedMotion } from './hooks'
 import { TileControl } from './TileControl'
 import { TileCheckbox } from './TileCheckbox'
 import { TileFavourite } from './TileFavourite'
+import { useCan } from '../contexts/MeContext'
 
 /**
  * The one tile. Everywhere media is shown in a list or grid, this renders it.
@@ -156,6 +157,9 @@ function MediaTileBase({
   const figureRef = useRef(null)
   const { consume: consumeLongPress, handlers: pressHandlers } = useLongPress(onLongPress)
   const reduceMotion = usePrefersReducedMotion()
+  // Hovering a clip previews it — only for someone who may play videos; the
+  // api would refuse the file anyway.
+  const canPlay = useCan('CAN_PLAY_VIDEOS')
 
   // Tab moves tile-to-tile, never into one: controls are reached with the arrow
   // keys instead (roving tabindex). Enforced here rather than by passing
@@ -252,7 +256,7 @@ function MediaTileBase({
               Over the poster rather than instead of it: the still is already
               decoded and showing, so swapping would flash. No <video> exists
               until the pointer arrives, so an idle tile costs one image. */}
-          {hovered && videoSrc && !reduceMotion && (
+          {hovered && videoSrc && canPlay && !reduceMotion && (
             <video
               src={videoSrc}
               muted

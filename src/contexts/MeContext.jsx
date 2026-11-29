@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { NAV } from '../layouts/nav'
 import { pageFlag, visiblePages } from '../lib/pages'
+import { can } from '../lib/can'
 
 const MeContext = createContext({
   isAdmin: false, me: null, loading: true,
@@ -47,6 +48,8 @@ export function MeProvider({ children }) {
 export const useMe = () => useContext(MeContext)
 export const useIsAdmin = () => useContext(MeContext).isAdmin
 export const useCanEditMedia = () => useContext(MeContext).canEditMedia
+/** May the viewer do KEY (a CAN_* flag)? See lib/can.js. */
+export const useCan = key => can(useContext(MeContext).me, key)
 
 // Where "home" is for the current user: gallery viewers land on the gallery;
 // family members land on their own person page (or the People list if their
