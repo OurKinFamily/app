@@ -14,6 +14,7 @@ import { PlaceMap } from './PlaceMap'
 import { DateEditor } from './DateEditor'
 import { LocationEditor } from './LocationEditor'
 import { bytes } from './formatBytes'
+import { ConfidenceChip } from './ConfidenceChip'
 
 /**
  * Everything known about one photograph.
@@ -169,9 +170,12 @@ export function InfoPanel({
 
       <Row
         icon={Calendar}
-        primary={when?.toLocaleDateString(undefined, {
-          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-        })}
+        primary={when && <>
+          {when.toLocaleDateString(undefined, {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+          })}
+          <ConfidenceChip confidence={ts.confidence} source={ts.source} />
+        </>}
         secondary={[
           // In the zone it was taken in, not the reader's. A holiday in 1998
           // shown in the current timezone is quietly wrong.
@@ -180,13 +184,7 @@ export function InfoPanel({
             timeZone: ts.timezone || undefined,
             timeZoneName: ts.timezone ? 'short' : undefined,
           }),
-          // Provenance only when it is worth doubting. A high-confidence EXIF
-          // date is the ordinary case and saying so on every photograph trains
-          // people to stop reading the line — which is exactly where the
-          // low-confidence warning needs to be noticed.
-          ts.confidence && ts.confidence !== 'high'
-            ? `${ts.confidence} confidence, from ${ts.source}`
-            : null,
+          // How sure the date is now sits beside it as a chip (ConfidenceChip).
         ].filter(Boolean).join('   ')}
         onEdit={canEditDate ? () => setEditingDate(true) : undefined}
       />
