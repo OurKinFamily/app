@@ -12,6 +12,8 @@ import { useMe, homePath } from '../contexts/MeContext'
 export function GalleryOnly() {
   const { me, loading } = useMe()
   if (loading) return null
+  // Signed in with a session: page entitlements decide, at the Layout's gate.
+  if (me?.entitlements) return <Outlet />
   if (!me?.can_see_gallery) return <Navigate to={homePath(me)} replace />
   return <Outlet />
 }

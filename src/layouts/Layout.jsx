@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut, Menu, Search, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
 import { useIsWide } from '../lib/useIsWide'
 import { NAV } from './nav'
 import { logout } from '../lib/auth'
+import { pageFlag, pageFor, visiblePages } from '../lib/pages'
 
 /**
  * v2 app shell — light, Google Photos in feel.
@@ -55,7 +56,13 @@ function NavItem({ to, label, icon: Icon, end }) {
 export function Layout() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const { viewerPersonId, me, isAdmin, canEditMedia } = useMe()
+  const { viewerPersonId, me, isAdmin, canEditMedia, loading } = useMe()
+  const { pathname } = useLocation()
+  // Signed in with a session, page entitlements decide everything about the
+  // rail and every page — one CAN_OPEN_* flag per sidebar entry, sub-pages
+  // following their parent. Without one (Cloudflare Access, dev mode) the old
+  // email-based rules below still apply until Access is switched off.
+  const ents = me?.entitlements
   // What this person is allowed to reach, so the rail shows only that. It
   // mirrors the route guards rather than reimplementing them: anything hidden
   // here would have bounced them anyway.
@@ -68,10 +75,14 @@ export function Layout() {
         : need === 'edit' ? canSeeGallery && canEditMedia
           : true
   )
-  const visibleNav = NAV
+  const visibleNav = ents ? visiblePages(NAV, ents) : NAV
     .filter(group => allowed(group.needs))
     .map(group => ({ ...group, items: group.items.filter(item => allowed(item.needs)) }))
     .filter(group => group.items.length > 0)
+  // The gate: a page this person can't open is not shown, even by typing its
+  // address. The api will refuse the data too once it enforces the same flags.
+  const page = ents ? pageFor(pathname, NAV) : null
+  const blocked = !loading && page && !(pageFlag(page.label) in ents)
   // Their own initial, not a hard-coded S — this shell is for whoever is
   // signed in, and there is more than one person in this family.
   const initial = (me?.name || me?.email || '?').trim()[0].toUpperCase()
@@ -281,7 +292,7 @@ export function Layout() {
 
         {/* ── Main ─────────────────────────────────────────────── */}
         <main style={{ flex: 1, minWidth: 0, padding: '8px 24px 64px' }}>
-          <Outlet />
+          {blocked ? <Navigate to="/auth/no-access" replace /> : <Outlet />}
         </main>
       </div>
     </div>

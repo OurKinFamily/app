@@ -18,7 +18,7 @@ export const NAV = [
     items: [
       { to: '/', label: 'Gallery', icon: Images, end: true, needs: 'gallery' },
       { to: '/albums', label: 'Albums', icon: Album },
-      { to: '/favorites', label: 'Favourites', icon: Star },
+      { to: '/favorites', label: 'Favorites', icon: Star },
     ],
   },
   {

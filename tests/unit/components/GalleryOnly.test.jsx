@@ -42,3 +42,10 @@ describe('GalleryOnly', () => {
     expect(screen.queryByText('gallery content')).not.toBeInTheDocument()
   })
 })
+
+describe('GalleryOnly with a signed-in session', () => {
+  it('lets the route through — page entitlements decide at the Layout', () => {
+    renderGuard({ me: { entitlements: {} }, loading: false })
+    expect(screen.getByText('gallery content')).toBeInTheDocument()
+  })
+})

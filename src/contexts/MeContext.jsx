@@ -1,5 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useState } from 'react'
+import { NAV } from '../layouts/nav'
+import { pageFlag, visiblePages } from '../lib/pages'
 
 const MeContext = createContext({
   isAdmin: false, me: null, loading: true,
@@ -9,14 +11,19 @@ export function MeProvider({ children }) {
   const [me, setMe] = useState(null)
   const [loading, setLoading] = useState(true)
 
+  // Two questions, asked together. /admin/me is the old answer (who, by email
+  // — Cloudflare Access or the dev fallback). /auth/me answers only for a real
+  // signed-in session, and brings `entitlements`. When it does, those decide
+  // which pages exist for this person (me.entitlements); when it doesn't
+  // (Cloudflare visitors, local dev without signing in) the old email rules
+  // still apply, until Access is switched off.
   useEffect(() => {
-    fetch('/api/admin/me')
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => { setMe(data); setLoading(false) })
-      .catch(() => setLoading(false))
+    const json = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null)
+    Promise.all([json('/api/admin/me'), json('/api/auth/me')]).then(([legacy, session]) => {
+      setMe(legacy || session ? { ...legacy, ...(session ? { entitlements: session.entitlements, session } : {}) } : null)
+      setLoading(false)
+    })
   }, [])
-
-
 
   const isAdmin = me?.is_admin ?? false
   // Whose perspective relationship lines are computed from — the logged-in
@@ -43,8 +50,17 @@ export const useCanEditMedia = () => useContext(MeContext).canEditMedia
 
 // Where "home" is for the current user: gallery viewers land on the gallery;
 // family members land on their own person page (or the People list if their
-// email isn't mapped to a person yet).
+// email isn't mapped to a person yet). Signed in with a session, it's the same
+// idea decided by page entitlements — and if no page is open to them at all,
+// the no-access page says so rather than bouncing between pages they can't see.
 export function homePath(me) {
+  const ents = me?.entitlements
+  if (ents) {
+    if (pageFlag('Gallery') in ents) return '/'
+    if (pageFlag('People') in ents && me?.person?.id) return `/people/${me.person.id}/overview`
+    const first = visiblePages(NAV, ents)[0]?.items[0]
+    return first ? first.to : '/auth/no-access'
+  }
   if (me?.can_see_gallery) return '/'
   if (me?.person?.id) return `/people/${me.person.id}/overview`
   return '/people'
