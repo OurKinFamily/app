@@ -32,5 +32,5 @@ export const acceptInvite = (token, password) =>
 export const forgotPassword = email => authCall('/forgot-password', { email })
 export const resetPassword = (token, password) =>
   authCall(`/reset-password/${encodeURIComponent(token)}`, { password })
-export const createInvite = (email, personId, roleIds = []) =>
-  authCall('/invites', { email, person_id: personId, role_ids: roleIds })
+export const createInvite = (email, personId, roleIds = [], grants = []) =>
+  authCall('/invites', { email, person_id: personId, role_ids: roleIds, grants })

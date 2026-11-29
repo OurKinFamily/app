@@ -56,7 +56,9 @@ describe('auth', () => {
       ['forgotPassword', () => forgotPassword('a@example.com'), '/api/auth/forgot-password', { email: 'a@example.com' }],
       ['resetPassword', () => resetPassword('t', 'pw'), '/api/auth/reset-password/t', { password: 'pw' }],
       ['createInvite', () => createInvite('a@example.com', 'p1'), '/api/auth/invites',
-        { email: 'a@example.com', person_id: 'p1', role_ids: [] }],
+        { email: 'a@example.com', person_id: 'p1', role_ids: [], grants: [] }],
+      ['createInvite with roles and scope', () => createInvite('a@example.com', 'p1', ['r1'], ['immediate_family']),
+        '/api/auth/invites', { email: 'a@example.com', person_id: 'p1', role_ids: ['r1'], grants: ['immediate_family'] }],
     ])('%s POSTs the right body to the right place', async (_name, call, url, body) => {
       await call()
       expect(lastCall()[0]).toBe(url)
