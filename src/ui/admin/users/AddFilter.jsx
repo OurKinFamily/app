@@ -15,7 +15,7 @@ import { searchPeople } from '../../../lib/api'
 export function AddFilter({ taken = [], onAdd, onCancel }) {
   const [kind, setKind] = useState(null)
   const spec = KINDS.find(k => k.kind === kind)
-  const offered = KINDS.filter(k => !taken.includes(k.kind))
+  const offered = KINDS.filter(k => !k.always && !taken.includes(k.kind))
 
   if (!spec) {
     const section = (effect, title) => {

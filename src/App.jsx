@@ -57,6 +57,7 @@ import { RolePage } from './pages/RolePage'
 import { RolesPage } from './pages/RolesPage'
 import { UserActivity } from './pages/UserActivity'
 import { UserPermissions } from './pages/UserPermissions'
+import { UserScope } from './pages/UserScope'
 import { UserEdits } from './pages/UserEdits'
 import './index.css'
 
@@ -189,6 +190,7 @@ export default function App() {
                   <Route path="/admin/users/:id" element={<UserPage />}>
                     <Route index element={<Navigate to="activity" replace />} />
                     <Route path="activity" element={<UserActivity />} />
+                    <Route path="scope" element={<UserScope />} />
                     <Route path="permissions" element={<UserPermissions />} />
                     <Route path="edits" element={<UserEdits />} />
                   </Route>

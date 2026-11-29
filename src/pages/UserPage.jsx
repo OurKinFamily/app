@@ -10,7 +10,8 @@ import { getUser, sendPasswordReset, signOutEverywhere, setDisabled } from '../l
 import { useToast } from '../components/Toast'
 
 /**
- * One user: who they are in the tree, then tabs — Activity, Permissions, Edits.
+ * One user: who they are in the tree, then tabs — Activity, Scope (what they
+ * can see), Permissions (what they can do), Edits.
  *
  * Real: the account, its devices and permission history (Activity), and the
  * three account actions. Not yet: editing permissions and the edit history —
@@ -120,7 +121,7 @@ function ResetLink({ link, name, onDone }) {
   )
 }
 
-const TABS = [['activity', 'Activity'], ['permissions', 'Permissions'], ['edits', 'Edits']]
+const TABS = [['activity', 'Activity'], ['scope', 'Scope'], ['permissions', 'Permissions'], ['edits', 'Edits']]
 
 function Tabs() {
   return (

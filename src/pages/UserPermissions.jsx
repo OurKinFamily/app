@@ -5,22 +5,19 @@ import { C } from '../ui/tokens'
 import { LoadingDots } from '../ui/LoadingDots'
 import { card } from '../ui/admin/users/userStyles'
 import { EntitlementGrid } from '../ui/admin/users/EntitlementGrid'
-import { VisibilityPanel } from '../ui/admin/users/VisibilityPanel'
 import {
-  addFilter, addUserRole, clearOverride, getCatalog, getRoles, getUserPermissions,
-  removeFilter, removeUserRole, setOverride,
+  addUserRole, clearOverride, getCatalog, getRoles, getUserPermissions,
+  removeUserRole, setOverride,
 } from '../lib/permissions'
 import { useToast } from '../components/Toast'
 
 /**
- * Everything this person can see and do, in the order it applies:
- *   0. their roles (live bundles — the starting point)
- *   1. what they can see (visibility rules)
- *   2. what they can do with it (entitlements; their exceptions beat the roles)
+ * What this person can do: their roles (live bundles — the starting point),
+ * then each page and action (their own exceptions beat the roles). Enforced
+ * by the api on every request. Which photos and people they can see at all
+ * is the Scope tab (UserScope).
  *
  * Every click saves straight away and lands in their permission history.
- * Stored only — enforcing these across the app is the next phase, and the
- * banner says so, so nobody mistakes a tick here for a lock.
  */
 export function UserPermissions() {
   const { user } = useOutletContext()
@@ -50,14 +47,6 @@ export function UserPermissions() {
   return (
     <div style={{ maxWidth: 820 }}>
       {!user.owner && (
-        <p style={{ margin: '0 0 18px', padding: '10px 14px', borderRadius: 12, background: '#fef7e0',
-                    color: '#5f4300', fontSize: 14 }}>
-          Changes save right away and are kept in their history. They aren't enforced across the app yet —
-          that's the next step.
-        </p>
-      )}
-
-      {!user.owner && (
         <>
           <Heading title="Roles" hint={<>A starting set of permissions. Change a role on its own page and everyone
             in it changes. <Link to="/admin/roles" style={{ color: C.activeText, textDecoration: 'none' }}>All roles</Link></>} />
@@ -82,13 +71,7 @@ export function UserPermissions() {
         </>
       )}
 
-      <Heading n={1} title="What they can see"
-               hint="Rules that let them see photos and people add up. With none, they see nothing." />
-      <VisibilityPanel filters={perms.filters} locked={user.owner}
-                       onAdd={f => save(() => addFilter(user.id, f))}
-                       onRemove={id => save(() => removeFilter(user.id, id))} />
-
-      <Heading n={2} title="What they can do with it"
+      <Heading title="What they can do"
                hint="Pages they can open and each action — and which of the photos or people they can see it reaches." />
       <EntitlementGrid catalog={catalog} mode="user" locked={user.owner}
                        roleGrants={perms.role_grants} overrides={perms.overrides}

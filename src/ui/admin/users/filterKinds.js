@@ -8,12 +8,14 @@ import { Calendar, CircleDot, Eye, EyeOff, User, Users, UsersRound } from 'lucid
  * nothing (the rule follows the person), people, or years.
  */
 export const KINDS = [
-  { kind: 'self', effect: 'grant', icon: User, pick: null, title: 'Photos of themself',
+  // Always on for everyone now (Stephen, 2026-11-29), so the picker leaves it
+  // out (`always`); kept so any rule saved before still reads right.
+  { kind: 'self', effect: 'grant', icon: User, pick: null, title: 'Photos of themself', always: true,
     hint: "Photos they're tagged in." },
   { kind: 'immediate_family', effect: 'grant', icon: UsersRound, pick: null, title: 'Their immediate family',
     hint: 'Them, parents, partner, children and siblings — follows the tree as it grows.' },
   { kind: 'extended_family', effect: 'grant', icon: UsersRound, pick: null, title: 'Their extended family',
-    hint: 'Immediate family plus grandparents, aunts, uncles and cousins.' },
+    hint: 'Everyone joined to them by blood or marriage, however far — the whole family tree. Friends only appear in photos with family.' },
   { kind: 'people', effect: 'grant', icon: Users, pick: 'people', title: 'Photos of these people',
     hint: 'Anyone you pick.' },
   { kind: 'circles', effect: 'grant', icon: CircleDot, pick: null, title: 'People in their circles',
