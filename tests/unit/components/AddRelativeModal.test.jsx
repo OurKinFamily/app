@@ -110,7 +110,7 @@ describe('AddRelativeModal', () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => [
-          { id: 'p2', name: 'Stephen E. Young', known_as: 'Stephen', birth_date: '1986-04-14' },
+          { id: 'p2', name: 'Stephen E. Young', known_as: 'Steve', birth_date: '1986-04-14' },
         ],
       })
       renderModal({ type: 'spouse', personId: 'p1' })
@@ -118,6 +118,8 @@ describe('AddRelativeModal', () => {
       // Result row shows full name (line 144) + birth year (line 147).
       await waitFor(() => expect(screen.getByText('Stephen E. Young')).toBeInTheDocument())
       expect(screen.getByText('1986')).toBeInTheDocument()
+      // …and the nickname beside it, since it isn't just the first name.
+      expect(screen.getByText('Steve')).toBeInTheDocument()
       // Click to select → highlight branch (line 138) fires.
       fireEvent.click(screen.getByText('Stephen E. Young'))
       expect(screen.getByRole('button', { name: 'Add them' })).not.toBeDisabled()

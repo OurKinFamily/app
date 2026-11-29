@@ -24,6 +24,10 @@ export function PersonAncestry() {
   const may = usePersonPermissions()
   const [adding, setAdding] = useState(null)
   const outline = useFamilyOutline(person, relatives)
+  // The × and + sit right beside each name, one slip from removing somebody's
+  // parent. So they appear only after Edit (Stephen, 2026-11-29).
+  const [editMode, setEditMode] = useState(false)
+  const editing = may.relationships && editMode
 
   const remove = useCallback(async (targetId, relType) => {
     if (!relType) return
@@ -39,6 +43,18 @@ export function PersonAncestry() {
 
   return (
     <div>
+      {may.relationships && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <button type="button" aria-pressed={editMode} onClick={() => setEditMode(v => !v)} style={{
+            height: 30, padding: '0 14px', borderRadius: 15, cursor: 'pointer', font: 'inherit',
+            fontSize: 12.5, fontWeight: 500,
+            border: `1px solid ${editMode ? C.activeText : C.border}`,
+            background: editMode ? C.activeBg : C.bg, color: editMode ? C.activeText : C.text,
+          }}>
+            {editMode ? 'Done' : 'Edit'}
+          </button>
+        </div>
+      )}
       {outline.loading ? <LoadingDots /> : (
         <div style={{ display: 'grid', gap: 22 }}>
           {/* The living family first — the people somebody came here to see —
@@ -50,7 +66,7 @@ export function PersonAncestry() {
               </h2>
               <PillRow
                 people={outline.spouses}
-                canEdit={may.relationships}
+                canEdit={editing}
                 onRemove={p => remove(p.id, p.removableAs)}
               />
             </section>
@@ -59,7 +75,7 @@ export function PersonAncestry() {
           <section>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <h2 style={heading}>Children</h2>
-              {may.relationships && (
+              {editing && (
                 <button
                   type="button"
                   onClick={() => setAdding({
@@ -78,7 +94,7 @@ export function PersonAncestry() {
               ? (
                 <PillRow
                   people={outline.children}
-                  canEdit={may.relationships}
+                  canEdit={editing}
                   onRemove={p => remove(p.id, p.removableAs)}
                 />
               )
@@ -99,7 +115,7 @@ export function PersonAncestry() {
               </h2>
               <PillRow
                 people={outline.siblings}
-                canEdit={may.relationships}
+                canEdit={editing}
                 onRemove={p => remove(p.id, p.removableAs)}
               />
             </section>
@@ -108,7 +124,7 @@ export function PersonAncestry() {
           <section>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <h2 style={heading}>Ancestors</h2>
-              {may.relationships && (
+              {editing && (
                 <button
                   type="button"
                   onClick={() => setAdding({
@@ -124,7 +140,7 @@ export function PersonAncestry() {
               root={{ slot: 1 }}
               childrenOf={outline.parentsOf}
               emptyLabel="No parents recorded yet."
-              canEdit={may.relationships}
+              canEdit={editing}
               onAdd={() => setAdding({
                 type: 'parent', personId: person.id, parentIds: [], spouses: [],
               })}
