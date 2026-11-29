@@ -63,7 +63,12 @@ export function InfoPanel({
   // Editing is owner-only, the same gate v1 puts on tagging people. Family can
   // read the archive; correcting the record is a different thing. Hidden
   // rather than disabled — an affordance you can never use is just noise.
-  const canEdit = useIsAdmin()
+  // Each edit is its own flag (owner-only before sessions, hence isAdmin as
+  // the legacy answer). Faces stay owner-only until the Faces group is wired.
+  const isAdmin = useIsAdmin()
+  const canEditDate = useCan('CAN_EDIT_DATES', isAdmin)
+  const canEditPlace = useCan('CAN_EDIT_LOCATIONS', isAdmin)
+  const canEditCaption = useCan('CAN_EDIT_DESCRIPTIONS', isAdmin)
   // Camera, lens and the file's particulars (CAN_VIEW_PHOTO_INFO). The api
   // leaves them out without it; hiding the rows here keeps a fallback like
   // item.filename from filling them in anyway.
@@ -136,7 +141,7 @@ export function InfoPanel({
           sits above the metadata rather than under it. */}
       <DescriptionField
         value={d.description ?? d.heritage?.description ?? ''}
-        canEdit={canEdit}
+        canEdit={canEditCaption}
         onSave={text => onDescribe?.(item, text)}
       />
 
@@ -149,7 +154,7 @@ export function InfoPanel({
         takenAt={d.timestamp?.value || d.timestamp || item?.timestamp}
         hovered={hoveredFace}
         onHover={onHoverFace}
-        canEdit={canEdit}
+        canEdit={isAdmin}
         onAssignFace={onAssignFace}
         onCreatePerson={onCreatePerson}
         onDismissFace={onDismissFace}
@@ -183,7 +188,7 @@ export function InfoPanel({
             ? `${ts.confidence} confidence, from ${ts.source}`
             : null,
         ].filter(Boolean).join('   ')}
-        onEdit={canEdit ? () => setEditingDate(true) : undefined}
+        onEdit={canEditDate ? () => setEditingDate(true) : undefined}
       />
 
       {editingDate && (
@@ -231,7 +236,7 @@ export function InfoPanel({
             )}
           </>
         ) : null}
-        onEdit={canEdit ? () => setEditingPlace(true) : undefined}
+        onEdit={canEditPlace ? () => setEditingPlace(true) : undefined}
       />
 
       {editingPlace && (

@@ -49,7 +49,7 @@ export const useMe = () => useContext(MeContext)
 export const useIsAdmin = () => useContext(MeContext).isAdmin
 export const useCanEditMedia = () => useContext(MeContext).canEditMedia
 /** May the viewer do KEY (a CAN_* flag)? See lib/can.js. */
-export const useCan = key => can(useContext(MeContext).me, key)
+export const useCan = (key, legacy) => can(useContext(MeContext).me, key, legacy)
 
 // Where "home" is for the current user: gallery viewers land on the gallery;
 // family members land on their own person page (or the People list if their
