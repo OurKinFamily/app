@@ -12,7 +12,8 @@ import { useEditFlow } from '../lib/useEditFlow'
 import { applyCrop } from '../lib/applyCrop'
 import { useRestoreFlow } from '../lib/useRestoreFlow'
 import { facesFrom } from '../lib/facesFrom'
-import { useCan, useCanEditMedia } from '../contexts/MeContext'
+import { useCan } from '../contexts/MeContext'
+import { usePictureEdits } from '../lib/usePictureEdits'
 import { useLightboxKeys } from '../lib/useLightboxKeys'
 import { useScrollLock } from '../lib/useScrollLock'
 import { DetailToolbar } from './DetailToolbar'
@@ -64,7 +65,7 @@ export function MediaDetail({
   hasNext = false,
 }) {
   const wide = useIsWide()
-  const canEdit = useCanEditMedia()
+  const may = usePictureEdits()   // which picture tools, by flag (and writable)
   const canFaces = useCan('CAN_VIEW_FACES')   // the boxes say who is where
   // Open by default: in a family archive the facts are half the point, and
   // hiding them behind a button means they are rarely looked at.
@@ -124,15 +125,15 @@ export function MediaDetail({
   // invites the question "why" whose answer is a mount flag nobody should have
   // to know about. Favouriting, albums, dates and descriptions all live in the
   // graph, so they stay.
-  const edits = canEdit ? {
-    rotate: afterChange(onRotate),
-    startCrop: () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) },
-    restore: onRestorePreview && restore.start,
-    tone: onTone && tone.open,
-    crop: afterChange(onCrop),
-    remove: onDelete,
-    original: onBackToOriginal,
-  } : {}
+  const edits = {
+    rotate: may.rotate ? afterChange(onRotate) : undefined,
+    startCrop: may.crop ? () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) } : undefined,
+    restore: may.repair ? onRestorePreview && restore.start : undefined,
+    tone: may.tone ? onTone && tone.open : undefined,
+    crop: may.crop ? afterChange(onCrop) : undefined,
+    remove: may.remove ? onDelete : undefined,
+    original: may.original ? onBackToOriginal : undefined,
+  }
 
   return (
     <div
