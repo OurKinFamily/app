@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { LogOut, Menu, Search, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
+import { mediaUrl } from '../lib/media'
 import { useIsWide } from '../lib/useIsWide'
 import { NAV } from './nav'
 import { logout } from '../lib/auth'
@@ -223,9 +224,13 @@ export function Layout() {
               width: 32, height: 32, marginLeft: 4, borderRadius: '50%',
               background: '#0b57d0', color: '#fff', textDecoration: 'none',
               display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 500,
+              overflow: 'hidden',
             }}
           >
-            {initial}
+            {/* Their face when they have one (Stephen), the initial otherwise. */}
+            {me?.person?.avatar
+              ? <img src={mediaUrl(me.person.avatar)} alt="" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} />
+              : initial}
           </Link>
         )}
 
