@@ -95,8 +95,8 @@ export function LifeStages({ personId }) {
         Reeling in the years
       </h2>
       <p style={{ fontSize: 12, color: C.muted, margin: '0 0 10px' }}>
-        One photograph from each stage. Cycle through the others, or lock one so
-        it stops changing.
+        One photograph from each stage.
+        {may.lifeStages && ' Cycle through the others, or lock one so it stops changing.'}
       </p>
 
       <div
@@ -111,7 +111,9 @@ export function LifeStages({ personId }) {
           <Frame
             key={b.bucket}
             bucket={b}
-            onCycle={b.count > 1 ? () => cycle(i) : null}
+            // Cycling and locking are both choosing the photo — only for
+            // whoever may (Stephen: non-owners see neither, nor the lock badge).
+            onCycle={may.lifeStages && b.count > 1 ? () => cycle(i) : null}
             onLock={may.lifeStages ? () => lock(i) : null}
             onUnlock={may.lifeStages ? () => unlock(i) : null}
           />
@@ -146,13 +148,14 @@ function Frame({ bucket: b, onCycle, onLock, onUnlock }) {
 
         {/* Held photographs say so even at rest — otherwise the only way to
             know a choice is fixed is to hover every one of them. */}
-        {held && !lit && (
+        {held && !lit && onLock && (
           <span style={{ ...chip, right: 4, top: 4 }} title="Locked to this photograph">
             <Lock size={10} />
           </span>
         )}
 
-        {lit && (
+        {/* The darkening is a backdrop for the controls; with none, nothing. */}
+        {lit && (onCycle || onLock) && (
           <div style={{
             position: 'absolute', inset: 0,
             display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end',
