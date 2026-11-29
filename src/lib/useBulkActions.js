@@ -36,13 +36,27 @@ export function useBulkActions({ paths, onDone }) {
     fetch(`/api/me/favorites?path=${encodeURIComponent(path)}`, { method: 'DELETE' }),
   ), [run])
 
-  const redate = useCallback(patch => run('redate', path =>
-    fetch(`/api/gallery/media?path=${encodeURIComponent(path)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    }),
-  ), [run])
+  // Date and place go as ONE request for all of them, so the change log keeps
+  // them as one batch — "Undo all N" on the Edits tab, not N separate lines.
+  // (They used to fan out one photo at a time like the rest.)
+  const together = useCallback(async (name, url, body) => {
+    if (!paths.length) return
+    setBusy(name)
+    try {
+      const res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, paths }),
+      })
+      const data = res.ok ? await res.json() : null
+      onDone?.({ name, failed: data ? paths.length - data.updated : paths.length, total: paths.length })
+    } finally {
+      setBusy(null)
+    }
+  }, [paths, onDone])
+
+  const redate = useCallback(patch => together('redate', '/api/gallery/media/bulk', patch), [together])
+  const relocate = useCallback(patch => together('relocate', '/api/gallery/media/location/bulk', patch), [together])
 
   const remove = useCallback(() => run('delete', path =>
     fetch(`/api/gallery/media?path=${encodeURIComponent(path)}`, { method: 'DELETE' }),
@@ -73,7 +87,7 @@ export function useBulkActions({ paths, onDone }) {
     }
   }, [paths])
 
-  return { busy, favourite, unfavourite, redate, remove, download }
+  return { busy, favourite, unfavourite, redate, relocate, remove, download }
 }
 
 /** The name the server chose, out of the Content-Disposition header. */
