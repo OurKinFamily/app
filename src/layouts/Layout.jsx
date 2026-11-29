@@ -7,6 +7,7 @@ import { useIsWide } from '../lib/useIsWide'
 import { NAV } from './nav'
 import { logout } from '../lib/auth'
 import { pageFlag, pageFor, visiblePages } from '../lib/pages'
+import { can } from '../lib/can'
 
 /**
  * v2 app shell — light, Google Photos in feel.
@@ -63,6 +64,8 @@ export function Layout() {
   // following their parent. Without one (Cloudflare Access, dev mode) the old
   // email-based rules below still apply until Access is switched off.
   const ents = me?.entitlements
+  // No search field at all for someone without CAN_SEARCH — not a disabled one.
+  const canSearch = can(me, 'CAN_SEARCH')
   // What this person is allowed to reach, so the rail shows only that. It
   // mirrors the route guards rather than reimplementing them: anything hidden
   // here would have bounced them anyway.
@@ -128,7 +131,8 @@ export function Layout() {
             at full width it pushed the upload and account controls off the
             edge, and a 48px-tall field for a question you ask once a session
             is a poor trade for the whole header. */}
-        {!wide && (
+        {!wide && !canSearch && <div style={{ marginLeft: 'auto' }} />}
+        {!wide && canSearch && (
           <Link
             to="/search"
             aria-label="Search your archive"
@@ -143,7 +147,7 @@ export function Layout() {
           </Link>
         )}
 
-        {wide && (
+        {wide && canSearch && (
         <div
           style={{
             flex: 1, maxWidth: 720, marginLeft: 24,

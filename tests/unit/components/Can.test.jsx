@@ -42,3 +42,10 @@ describe('NotOpen', () => {
     expect(screen.getByText(/ask whoever invited you/)).toBeInTheDocument()
   })
 })
+
+describe('NotOpen, for a single thing', () => {
+  it('reads as a sentence', () => {
+    render(<NotOpen what="Search" are="isn't" />)
+    expect(screen.getByText("Search isn't open to you yet")).toBeInTheDocument()
+  })
+})

@@ -146,7 +146,7 @@ export default function App() {
                 <Route path="/favorites" element={<FavoritesPage />}>
                   <Route path="photo/*" element={null} />
                 </Route>
-                <Route path="/search" element={<SearchPage />} />
+                <Route path="/search" element={<Can flag="CAN_SEARCH" fallback={<NotOpen what="Search" are="isn't" />}><SearchPage /></Can>} />
 
                 {/* The whole archive at once, and the ways into it. Owner and Cayce
                     only — everybody else is shown the people they know rather than
