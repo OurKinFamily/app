@@ -112,6 +112,7 @@ const FIELDS = {
   image: { label: 'Picture', bg: '#f3e8fd', fg: '#7627bb' },    // purple
   tag: { label: 'Tag', bg: '#e4f7fb', fg: '#00727f' },          // teal
   hidden: { label: 'Hidden', bg: '#eceff1', fg: '#455a64' },    // slate
+  face: { label: 'Face', bg: '#fce4ec', fg: '#ad1457' },         // pink
 }
 const OTHER = { bg: C.surface, fg: C.muted }
 
@@ -144,6 +145,19 @@ function Sentence({ c, count = 1, to }) {
   const thing = <Link to={to} style={link}>{count > 1 ? `${count} photos` : 'a photo'}</Link>
   const from = describeValue(c.field, c.before)
   const now = describeValue(c.field, c.after)
+  if (c.field === 'face') {
+    const who = b(c.after?.name || 'someone')
+    switch (c.after?.action) {
+      case 'tag': return <>Tagged {who} in {thing}</>
+      case 'confirm': return <>Said yes, that’s {who}, in {thing}</>
+      case 'untag': return <>Removed {who}’s tag from {thing}</>
+      case 'reject': return <>Said that’s not {who} in {thing}</>
+      case 'unreject': return <>Took back “not {who}” in {thing}</>
+      case 'dismiss': return <>Dismissed a face in {thing}</>
+      case 'undismiss': return <>Brought back a face in {thing}</>
+      default: return <>Changed a face in {thing}</>
+    }
+  }
   if (c.field === 'hidden') {
     return c.after?.hidden
       ? <>{c.undoes ? 'Undid a change, hiding' : 'Hid'} {thing} from the gallery</>

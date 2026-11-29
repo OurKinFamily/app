@@ -5,6 +5,7 @@ import { InfoPanel } from '../../../src/ui/MediaInfoPanel'
 const canFaces = { value: false }
 vi.mock('../../../src/contexts/MeContext', () => ({
   useIsAdmin: () => false,
+  useMe: () => ({ me: null, isAdmin: false }),
   useCan: key => key !== 'CAN_VIEW_FACES' || canFaces.value,
 }))
 vi.mock('../../../src/ui/PeopleSection', () => ({ PeopleSection: () => <div>who is here</div> }))

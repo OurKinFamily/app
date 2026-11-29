@@ -5,6 +5,7 @@ import { InfoPanel } from '../../../src/ui/MediaInfoPanel'
 const canMap = { value: false }
 vi.mock('../../../src/contexts/MeContext', () => ({
   useIsAdmin: () => false,
+  useMe: () => ({ me: null, isAdmin: false }),
   useCan: key => key !== 'CAN_VIEW_MAP' || canMap.value,
 }))
 vi.mock('../../../src/ui/PlaceMap', () => ({ PlaceMap: () => <div>the little map</div> }))

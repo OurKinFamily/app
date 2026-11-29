@@ -15,6 +15,7 @@ import { DateEditor } from './DateEditor'
 import { LocationEditor } from './LocationEditor'
 import { bytes } from './formatBytes'
 import { ConfidenceChip } from './ConfidenceChip'
+import { useFacePermissions } from '../lib/useFacePermissions'
 
 /**
  * Everything known about one photograph.
@@ -78,6 +79,7 @@ export function InfoPanel({
   // Who is in the photo (CAN_VIEW_FACES). Hidden whole rather than shown as
   // "Nobody tagged yet", which would be untrue.
   const canFaces = useCan('CAN_VIEW_FACES')
+  const faceMay = useFacePermissions()
   const [editingDate, setEditingDate] = useState(false)
   const [editingPlace, setEditingPlace] = useState(false)
   // A supplied detail skips the fetch entirely — that's how the style guide
@@ -155,9 +157,10 @@ export function InfoPanel({
         takenAt={d.timestamp?.value || d.timestamp || item?.timestamp}
         hovered={hoveredFace}
         onHover={onHoverFace}
-        canEdit={isAdmin}
+        canEdit={faceMay.tag}
+        may={faceMay}
         onAssignFace={onAssignFace}
-        onCreatePerson={onCreatePerson}
+        onCreatePerson={faceMay.addPeople ? onCreatePerson : undefined}
         onDismissFace={onDismissFace}
         onUnassignFace={onUnassignFace}
         onRejectGuess={onRejectGuess}

@@ -57,14 +57,28 @@ export function EntitlementGrid({ catalog, mode = 'user', grants = {}, roleGrant
         <div key={group} style={{ padding: '10px 16px 6px' }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: C.muted, marginBottom: 4 }}>{group}</div>
           {items.map(item => {
-            const { on, scope, state, role } = stateOf(item.key)
+            const st = stateOf(item.key)
+            // Owner only, for now (Manage, Admin, Design and their work): shown
+            // so it's clear it exists, but greyed and unclickable — the api
+            // ignores and refuses grants of it anyway. The owner's own page
+            // (locked) still shows everything ticked.
+            const ownerOnly = item.owner_only && !locked
+            const { on, scope, state, role } = ownerOnly ? { on: false } : st
             return (
               <div key={item.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center',
                                            gap: '4px 12px', padding: '7px 0' }}>
                 <Box on={on} added={state === 'added'} removed={state === 'removed'}
-                     locked={locked} label={item.label} onClick={() => toggle(item)} />
-                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                  <div style={{ fontSize: 14 }}>{item.label}</div>
+                     locked={locked || ownerOnly} label={item.label} onClick={() => toggle(item)} />
+                <div style={{ flex: '1 1 200px', minWidth: 0, opacity: ownerOnly ? 0.6 : 1 }}>
+                  <div style={{ fontSize: 14 }}>
+                    {item.label}
+                    {ownerOnly && (
+                      <span style={{ marginLeft: 8, padding: '0 7px', borderRadius: 9, fontSize: 11,
+                                     background: C.surface, border: `1px solid ${C.border}`, color: C.muted }}>
+                        Owner only for now
+                      </span>
+                    )}
+                  </div>
                   <div style={{ fontSize: 11.5, color: C.muted, fontFamily: 'ui-monospace, monospace' }}>{item.key}</div>
                 </div>
                 {item.acts_on && on && (
@@ -72,7 +86,7 @@ export function EntitlementGrid({ catalog, mode = 'user', grants = {}, roleGrant
                                changed={state === 'rescoped' || state === 'added'}
                                onChange={v => rescope(item, v)} />
                 )}
-                {mode === 'user' && (
+                {mode === 'user' && !ownerOnly && (
                   <Source state={state} role={role?.role}
                           roleScope={scopesFor(item.acts_on).find(s => s.key === role?.scope)?.label}
                           onReset={() => onChange({ key: item.key, clear: true })} />

@@ -61,10 +61,18 @@ describe('useMediaActions', () => {
     it('attaches the person to this photograph', async () => {
       const s = setup()
       await act(async () => { await s.result.current.assignFace({ face_index: 2 }, { id: 'p1' }) })
+      expect(String(lastCall()[0])).toBe('/api/face-tags/tag')
       expect(bodyOf()).toEqual({
-        person_id: 'p1',
-        faces: [{ photo_path: 'archive/2026/a b.jpg', face_index: 2 }],
+        photo_path: 'archive/2026/a b.jpg', face_index: 2, person_id: 'p1', via_guess: false,
       })
+    })
+
+    it('says when it is a yes to the recognizer’s own guess', async () => {
+      const s = setup()
+      await act(async () => {
+        await s.result.current.assignFace({ face_index: 2 }, { id: 'p1' }, { viaGuess: true })
+      })
+      expect(bodyOf().via_guess).toBe(true)
     })
 
     // FastAPI answers /people with a 307 to /people/, and the redirect names
@@ -104,8 +112,8 @@ describe('useMediaActions', () => {
     it('takes a name back off', async () => {
       const s = setup()
       await act(async () => { await s.result.current.unassignFace({ id: 'p1', face_index: 3 }) })
-      expect(String(lastCall()[0])).toContain('person_id=p1')
-      expect(lastCall()[1].method).toBe('DELETE')
+      expect(String(lastCall()[0])).toBe('/api/face-tags/untag')
+      expect(bodyOf()).toEqual({ photo_path: 'archive/2026/a b.jpg', face_index: 3, person_id: 'p1' })
     })
 
     it('says so when a name cannot be taken off', async () => {
@@ -119,9 +127,14 @@ describe('useMediaActions', () => {
     it('sets a face aside as nobody', async () => {
       const s = setup()
       await act(async () => { await s.result.current.dismissFace({ face_index: 1 }) })
-      expect(bodyOf()).toEqual({
-        faces: [{ photo_path: 'archive/2026/a b.jpg', face_index: 1 }],
-      })
+      expect(String(lastCall()[0])).toBe('/api/face-tags/dismiss')
+      expect(bodyOf()).toEqual({ photo_path: 'archive/2026/a b.jpg', face_indexes: [1] })
+    })
+
+    it('brings a dismissed face back', async () => {
+      const s = setup()
+      await act(async () => { await s.result.current.dismissFace({ face_index: 1 }, true) })
+      expect(String(lastCall()[0])).toBe('/api/face-tags/undismiss')
     })
 
     describe('turning down a guess', () => {
@@ -131,10 +144,9 @@ describe('useMediaActions', () => {
         // face in the queue for whoever it really is.
         const s = setup()
         await act(async () => { await s.result.current.rejectGuess({ face_index: 2 }, 'p9') })
-        expect(String(lastCall()[0])).toBe('/api/faces/reject')
+        expect(String(lastCall()[0])).toBe('/api/face-tags/reject')
         expect(bodyOf()).toEqual({
-          person_id: 'p9',
-          faces: [{ photo_path: 'archive/2026/a b.jpg', face_index: 2 }],
+          photo_path: 'archive/2026/a b.jpg', face_indexes: [2], person_id: 'p9',
         })
       })
 

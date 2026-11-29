@@ -5,6 +5,7 @@ import { InfoPanel } from '../../../src/ui/MediaInfoPanel'
 // Someone who may see photos but not their camera and file details.
 vi.mock('../../../src/contexts/MeContext', () => ({
   useIsAdmin: () => false,
+  useMe: () => ({ me: null, isAdmin: false }),
   useCan: key => key !== 'CAN_VIEW_PHOTO_INFO',
 }))
 

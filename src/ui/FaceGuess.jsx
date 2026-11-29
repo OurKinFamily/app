@@ -78,7 +78,7 @@ export function FaceGuess({ path, guesses, onConfirm, onReject }) {
             </div>
           </div>
 
-          <button
+          {onReject && <button
             type="button"
             disabled={busy != null}
             onClick={() => answer(g, onReject)}
@@ -87,8 +87,8 @@ export function FaceGuess({ path, guesses, onConfirm, onReject }) {
             style={{ ...round, opacity: busy != null ? 0.5 : 1 }}
           >
             <X size={13} />
-          </button>
-          <button
+          </button>}
+          {onConfirm && <button
             type="button"
             disabled={busy != null}
             onClick={() => answer(g, onConfirm)}
@@ -101,7 +101,7 @@ export function FaceGuess({ path, guesses, onConfirm, onReject }) {
             }}
           >
             <Check size={13} />
-          </button>
+          </button>}
         </div>
       ))}
     </div>

@@ -84,7 +84,7 @@ describe('naming a face from the review page lightbox', () => {
     fireEvent.click(await screen.findByText('Cayce Ward Young', {}, { timeout: 2000 }))
 
     const assign = await waitFor(() => {
-      const c = calls.find(x => x.url === '/api/faces/search/assign')
+      const c = calls.find(x => x.url === '/api/face-tags/tag')
       expect(c).toBeTruthy()
       return c
     })
@@ -94,7 +94,7 @@ describe('naming a face from the review page lightbox', () => {
       person_id: 'p1',
       // The face's own index, and the path of the photograph on screen —
       // getting either wrong tags the wrong face or the wrong picture.
-      faces: [{ photo_path: PATH, face_index: 0 }],
+      photo_path: PATH, face_index: 0, via_guess: false,
     })
 
     // One fewer unnamed face, so the page's headline count is stale. The
@@ -112,6 +112,6 @@ describe('naming a face from the review page lightbox', () => {
     fireEvent.click(await screen.findByText('Cayce Ward Young', {}, { timeout: 2000 }))
 
     await waitFor(() =>
-      expect(calls.some(c => c.url === '/api/faces/search/assign')).toBe(true))
+      expect(calls.some(c => c.url === '/api/face-tags/tag')).toBe(true))
   })
 })

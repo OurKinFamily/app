@@ -35,9 +35,10 @@ export function groupPeopleRows(people) {
     const seen = at.get(key)
     if (seen == null) {
       at.set(key, rows.length)
-      rows.push({ ...p, face_indexes: [p.face_index].filter(i => i != null) })
+      rows.push({ ...p, face_indexes: [p.face_index].filter(i => i != null), tagged_by_all: [p.tagged_by ?? null] })
     } else if (p.face_index != null) {
       rows[seen].face_indexes.push(p.face_index)
+      rows[seen].tagged_by_all.push(p.tagged_by ?? null)
     }
   }
   return rows
