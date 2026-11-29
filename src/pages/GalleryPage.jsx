@@ -154,7 +154,7 @@ export function GalleryPage({
 
   const {
     redate, relocate, assignFace, createPerson, dismissFace, unassignFace, rejectGuess,
-    rotate, crop, tone, describe, remove, download,
+    rotate, crop, tone, describe, remove, download, backToOriginal,
     restorePreview, restoreDiscard, restoreApply,
   } = useMediaActions({
     openPath,
@@ -283,6 +283,7 @@ export function GalleryPage({
           onUnassignFace={unassignFace}
           onRejectGuess={rejectGuess}
           onRotate={rotate}
+          onBackToOriginal={backToOriginal}
           onCrop={crop}
           onTone={tone}
           onRestorePreview={restorePreview}

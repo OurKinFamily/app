@@ -109,6 +109,19 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     onVersion(item.path, { version, width, height, aspect: width / height })
   }, [onVersion])
 
+  // Every crop, light change and repair undone at once, from the original
+  // kept on the first of them. Comes back like a rotation: a new version for
+  // the URL, and the dimensions, which a crop had changed.
+  const backToOriginal = useCallback(async item => {
+    const res = await fetch(
+      `/api/gallery/media/original?path=${encodeURIComponent(item.path)}`,
+      { method: 'POST' },
+    )
+    if (!res.ok) return
+    const { version, width, height } = await res.json()
+    onVersion(item.path, { version, width, height, aspect: width / height })
+  }, [onVersion])
+
   const describe = useCallback(async (item, text) => {
     const res = await fetch(
       `/api/gallery/media/description?path=${encodeURIComponent(item.path)}`,
@@ -200,7 +213,7 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
   return {
     redate, relocate, assignFace, createPerson, dismissFace, unassignFace,
     rejectGuess,
-    rotate, crop, tone, describe, remove, download,
+    rotate, crop, tone, describe, remove, download, backToOriginal,
     restorePreview, restoreDiscard, restoreApply,
   }
 }

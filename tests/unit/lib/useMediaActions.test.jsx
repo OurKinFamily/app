@@ -157,6 +157,7 @@ describe('useMediaActions', () => {
       ['crop', s => s.crop(ITEM, { x: 0, y: 0, w: 100, h: 100 })],
       ['tone', s => s.tone(ITEM, { shadows: 0.1, midtones: 0, highlights: -0.1 })],
       ['restoreApply', s => s.restoreApply(ITEM)],
+      ['backToOriginal', s => s.backToOriginal(ITEM)],
     ])('gives the page a new token after %s', async (_, run) => {
       const s = setup()
       await act(async () => { await run(s.result.current) })
@@ -198,6 +199,7 @@ describe('useMediaActions', () => {
     it.each([
       ['rotate', s => s.rotate(ITEM)],
       ['crop', s => s.crop(ITEM, { x: 0, y: 0, w: 1, h: 1 })],
+      ['backToOriginal', s => s.backToOriginal(ITEM)],
     ])('leaves the picture alone when %s is refused', async (_, run) => {
       global.fetch = vi.fn(() => refused(422))
       const s = setup()

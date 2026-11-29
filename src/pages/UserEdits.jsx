@@ -109,6 +109,7 @@ const FIELDS = {
   date: { label: 'Date', bg: '#e8f0fe', fg: '#174ea6' },       // blue
   place: { label: 'Place', bg: '#e6f4ea', fg: '#137333' },     // green
   caption: { label: 'Caption', bg: '#fef7e0', fg: '#8a5300' }, // amber
+  image: { label: 'Picture', bg: '#f3e8fd', fg: '#7627bb' },    // purple
 }
 const OTHER = { bg: C.surface, fg: C.muted }
 
@@ -128,6 +129,13 @@ function FieldChip({ field }) {
 const link = { color: C.activeText, textDecoration: 'none', fontWeight: 500 }
 const b = t => <b style={{ fontWeight: 500 }}>{t}</b>
 
+// Picture edits (crop, light, repair…) are undone together with "Use the
+// original" in the lightbox, so they read as plain facts with no Undo here.
+const PICTURE_VERBS = {
+  rotate: 'Rotated', crop: 'Cropped', tone: 'Adjusted the light on',
+  repair: 'Repaired scratches and dust on', original: 'Put back the original of',
+}
+
 /** The change, said the way you'd say it out loud. */
 function Sentence({ c, count = 1, to }) {
   const thing = <Link to={to} style={link}>{count > 1 ? `${count} photos` : 'a photo'}</Link>
@@ -137,6 +145,7 @@ function Sentence({ c, count = 1, to }) {
     return <>Undid a change, putting the {c.field === 'caption' ? 'caption' : c.field} on {thing} back to {b(now || 'nothing')}</>
   }
   switch (c.field) {
+    case 'image': return <>{PICTURE_VERBS[c.after?.action] || 'Edited'} {thing}</>
     case 'date': return <>Changed when {thing} was taken from {b(from)} to {b(now)}</>
     case 'place': return <>Changed where {thing} was taken from {b(from)} to {b(now)}</>
     case 'caption': return now

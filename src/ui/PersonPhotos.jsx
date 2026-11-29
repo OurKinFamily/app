@@ -235,6 +235,7 @@ export function PersonPhotos({ personId }) {
           onUnassignFace={actions.unassignFace}
           onRejectGuess={actions.rejectGuess}
           onRotate={actions.rotate}
+          onBackToOriginal={actions.backToOriginal}
           onCrop={actions.crop}
           onTone={actions.tone}
           onRestorePreview={actions.restorePreview}

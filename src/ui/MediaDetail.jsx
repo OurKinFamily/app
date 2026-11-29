@@ -47,14 +47,9 @@ export function MediaDetail({
   // result probably should not offer delete.
   favourited = false,
   onToggleFavourite,
-  onRotate,
-  onCrop,
-  onTone,
-  onRestorePreview,
-  onRestoreDiscard,
-  onRestoreApply,
-  onDownload,
-  onDelete,
+  onRotate, onCrop, onTone, onBackToOriginal,
+  onRestorePreview, onRestoreDiscard, onRestoreApply,
+  onDownload, onDelete,
   onAddToAlbum,
   onShowInfo,
   detail,                  // supplied by the style guide; otherwise fetched
@@ -136,6 +131,7 @@ export function MediaDetail({
     tone: onTone && tone.open,
     crop: onCrop,
     remove: onDelete,
+    original: onBackToOriginal,
   } : {}
 
   return (
@@ -277,6 +273,9 @@ export function MediaDetail({
           <OriginalToggle
             showing={showOriginal}
             onToggle={() => setShowOriginal(v => !v)}
+            onUseOriginal={edits.original && afterChange(async () => {
+              await edits.original(item); setShowOriginal(false)
+            })}
           />
         )}
 
