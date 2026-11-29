@@ -12,7 +12,7 @@ import { useEditFlow } from '../lib/useEditFlow'
 import { applyCrop } from '../lib/applyCrop'
 import { useRestoreFlow } from '../lib/useRestoreFlow'
 import { facesFrom } from '../lib/facesFrom'
-import { useCanEditMedia } from '../contexts/MeContext'
+import { useCan, useCanEditMedia } from '../contexts/MeContext'
 import { useLightboxKeys } from '../lib/useLightboxKeys'
 import { useScrollLock } from '../lib/useScrollLock'
 import { DetailToolbar } from './DetailToolbar'
@@ -69,6 +69,7 @@ export function MediaDetail({
 }) {
   const wide = useIsWide()
   const canEdit = useCanEditMedia()
+  const canFaces = useCan('CAN_VIEW_FACES')   // the boxes say who is where
   // Open by default: in a family archive the facts are half the point, and
   // hiding them behind a button means they are rarely looked at.
   const [showInfo, setShowInfo] = useState(true)
@@ -275,7 +276,7 @@ export function MediaDetail({
           />
         )}
 
-        {!crop && <FaceBoxes
+        {!crop && canFaces && <FaceBoxes
           imgRef={imgRef}
           faces={faces}
           hovered={hoveredFace}

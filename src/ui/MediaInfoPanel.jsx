@@ -69,6 +69,9 @@ export function InfoPanel({
   // item.filename from filling them in anyway.
   const canInfo = useCan('CAN_VIEW_PHOTO_INFO')
   const canMap = useCan('CAN_VIEW_MAP')
+  // Who is in the photo (CAN_VIEW_FACES). Hidden whole rather than shown as
+  // "Nobody tagged yet", which would be untrue.
+  const canFaces = useCan('CAN_VIEW_FACES')
   const [editingDate, setEditingDate] = useState(false)
   const [editingPlace, setEditingPlace] = useState(false)
   // A supplied detail skips the fetch entirely — that's how the style guide
@@ -137,7 +140,7 @@ export function InfoPanel({
         onSave={text => onDescribe?.(item, text)}
       />
 
-      <PeopleSection
+      {canFaces && <PeopleSection
         detail={d}
         // The detail endpoint nests it — timestamp is an object with source
         // and confidence alongside the value — while a gallery item carries a
@@ -154,7 +157,7 @@ export function InfoPanel({
         onRejectGuess={onRejectGuess}
         naming={naming}
         onNaming={onNaming}
-      />
+      />}
 
       {/* ── what ─────────────────────────────────────────────────────────── */}
       <SectionLabel>Details</SectionLabel>
