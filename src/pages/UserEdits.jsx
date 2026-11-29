@@ -110,6 +110,7 @@ const FIELDS = {
   place: { label: 'Place', bg: '#e6f4ea', fg: '#137333' },     // green
   caption: { label: 'Caption', bg: '#fef7e0', fg: '#8a5300' }, // amber
   image: { label: 'Picture', bg: '#f3e8fd', fg: '#7627bb' },    // purple
+  tag: { label: 'Tag', bg: '#e4f7fb', fg: '#00727f' },          // teal
 }
 const OTHER = { bg: C.surface, fg: C.muted }
 
@@ -146,6 +147,9 @@ function Sentence({ c, count = 1, to }) {
   }
   switch (c.field) {
     case 'image': return <>{PICTURE_VERBS[c.after?.action] || 'Edited'} {thing}</>
+    case 'tag': return c.before
+      ? <>Cropped {b(c.before.name || 'someone')} out of {thing}, so their tag came off</>
+      : <>Put {b(c.after?.name || 'someone')}’s tag back on {thing}, with the original</>
     case 'date': return <>Changed when {thing} was taken from {b(from)} to {b(now)}</>
     case 'place': return <>Changed where {thing} was taken from {b(from)} to {b(now)}</>
     case 'caption': return now
