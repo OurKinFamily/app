@@ -70,7 +70,9 @@ export function RolesPage() {
                     ))}
                   </span>
                   <span style={{ fontSize: 13, color: C.muted }}>
-                    {role.members.length} {role.members.length === 1 ? 'person' : 'people'}
+                    {/* Everyone: every account has it, so no members to list. */}
+                    {role.everyone ? 'Every account'
+                      : `${role.members.length} ${role.members.length === 1 ? 'person' : 'people'}`}
                   </span>
                 </div>
                 <div style={{ flex: '0 0 130px', fontSize: 13, color: C.muted }}>

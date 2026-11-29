@@ -7,12 +7,15 @@ import { C } from '../../tokens'
 import { Pill } from './UserBits'
 import { searchPeople } from '../../../lib/api'
 import { createInvite } from '../../../lib/auth'
+import { getRoles } from '../../../lib/permissions'
 
 /**
  * Invite someone: their email, and who they are in the tree.
  *
  * The person is required — every account belongs to someone in the tree.
- * Roles come later, with the role editor. The invitation is emailed from
+ * Roles and what they can see are picked here too (Family and Immediate
+ * family to start), so the account arrives ready; Everyone's basics come with
+ * every account anyway. The invitation is emailed from
  * Stephen (api: app.services.email); the finished dialog says whether it went,
  * and always shows the link too, to copy and send by hand if it didn't.
  */
@@ -26,6 +29,20 @@ export function InviteDialog({ onClose }) {
   const [link, setLink] = useState(null)
   const [emailed, setEmailed] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [roles, setRoles] = useState([])
+  const [picked, setPicked] = useState(() => new Set())
+  const [sees, setSees] = useState('immediate_family')
+
+  // The roles to offer — not Everyone, which every account has. Family is
+  // ticked to start: the usual invitation.
+  useEffect(() => {
+    getRoles().then(r => {
+      const list = (r || []).filter(x => !x.everyone)
+      setRoles(list)
+      const family = list.find(x => x.name === 'Family')
+      if (family) setPicked(new Set([family.id]))
+    }).catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (q.trim().length < 2) return undefined
@@ -39,7 +56,7 @@ export function InviteDialog({ onClose }) {
   async function send() {
     setBusy(true)
     setError(null)
-    const res = await createInvite(email.trim(), person.id)
+    const res = await createInvite(email.trim(), person.id, [...picked], sees === 'self' ? [] : [sees])
     setBusy(false)
     if (res.ok) { setLink(res.data.link); setEmailed(!!res.data.emailed) }
     else setError(res.error)
@@ -110,6 +127,53 @@ export function InviteDialog({ onClose }) {
           ))}
         </>
       )}
+
+      {roles.length > 0 && (
+        <>
+          <span style={labelStyle}>Roles</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {roles.map(r => (
+              <Chip key={r.id} on={picked.has(r.id)} onClick={() => setPicked(s => {
+                const next = new Set(s)
+                if (next.has(r.id)) next.delete(r.id); else next.add(r.id)
+                return next
+              })}>{r.name}</Chip>
+            ))}
+          </div>
+        </>
+      )}
+
+      <span style={labelStyle}>What they can see</span>
+      <div role="radiogroup" aria-label="What they can see" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {SEES.map(([key, label]) => (
+          <Chip key={key} on={sees === key} role="radio" onClick={() => setSees(key)}>{label}</Chip>
+        ))}
+      </div>
     </Modal>
+  )
+}
+
+// Scope at invite time; they always see themselves (photos they're in).
+const SEES = [
+  ['self', 'Just themselves'],
+  ['immediate_family', 'Immediate family'],
+  ['extended_family', 'Extended family'],
+  ['everything', 'Everything'],
+]
+
+const labelStyle = { display: 'block', fontSize: 11.5, color: C.muted, margin: '14px 0 6px' }
+
+function Chip({ on, onClick, role, children }) {
+  return (
+    <button type="button" role={role} aria-checked={role ? on : undefined} aria-pressed={role ? undefined : on}
+            onClick={onClick}
+            style={{
+              height: 30, padding: '0 13px', borderRadius: 15, cursor: 'pointer', font: 'inherit',
+              fontSize: 12.5, fontWeight: 500,
+              border: `1px solid ${on ? C.activeText : C.border}`,
+              background: on ? C.activeBg : C.bg, color: on ? C.activeText : C.text,
+            }}>
+      {children}
+    </button>
   )
 }

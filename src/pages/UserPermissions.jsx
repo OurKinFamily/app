@@ -52,7 +52,17 @@ export function UserPermissions() {
             in it changes. <Link to="/admin/roles" style={{ color: C.activeText, textDecoration: 'none' }}>All roles</Link></>} />
           <div style={{ ...card, padding: 14, marginBottom: 22, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {roles.length === 0 && <span style={{ fontSize: 14, color: C.muted }}>No roles exist yet.</span>}
-            {roles.map(r => {
+            {/* Everyone is every account's — shown, never toggled. */}
+            {roles.filter(r => r.everyone).map(r => (
+              <span key={r.id} title="Every account has this role" style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px',
+                borderRadius: 16, fontSize: 13.5, fontWeight: 500,
+                border: `1px solid ${C.activeText}`, background: C.activeBg, color: C.activeText, opacity: 0.75,
+              }}>
+                <Check size={15} />{r.name}
+              </span>
+            ))}
+            {roles.filter(r => !r.everyone).map(r => {
               const on = mine.has(r.id)
               return (
                 <button key={r.id} type="button" aria-pressed={on}
