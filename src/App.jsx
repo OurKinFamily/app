@@ -23,6 +23,7 @@ import { PersonTimeline } from './pages/PersonTimeline'
 import { PersonAncestry } from './pages/PersonAncestry'
 import { PersonScrapbook } from './pages/PersonScrapbook'
 import { PersonTravel } from './pages/PersonTravel'
+import { PersonFavorites } from './pages/PersonFavorites'
 import { AssignedFaces } from './pages/AssignedFaces'
 import { GroupsPage } from './pages/GroupsPage'
 import { FaceSuggestions } from './pages/FaceSuggestions'
@@ -135,6 +136,9 @@ export default function App() {
                   <Route path="scrapbook" element={<PersonScrapbook />} />
                   <Route path="scrapbook/:collectionId" element={<PersonScrapbook />} />
                   <Route path="travel" element={<Can flag="CAN_VIEW_MAP" fallback={<NotOpen what="Maps" />}><PersonTravel /></Can>} />
+                  <Route path="favorites" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><PersonFavorites /></Can>}>
+                    <Route path="photo/*" element={null} />
+                  </Route>
                 </Route>
                 <Route path="/biographies" element={<BiographiesPage />} />
                 <Route path="/scrapbook" element={<ScrapbookPage />} />

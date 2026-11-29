@@ -1,7 +1,7 @@
 import { GalleryPage } from './GalleryPage'
 
 /**
- * Favourites — the gallery with one more filter.
+ * Favorites — the gallery with one more filter.
  *
  * Not a separate implementation: the same timeline, the same scrubber, the
  * same tiles and lightbox, differing only in the query string every fetch
@@ -18,11 +18,11 @@ import { GalleryPage } from './GalleryPage'
 export function FavoritesPage() {
   return (
     <GalleryPage
-      title="Favourites"
+      title="Favorites"
       params="favorites=true&min_confidence=all"
       basePath="/favorites"
       showUndated={false}
-      emptyMessage="No favourites yet. Tap the heart on a photograph to keep it here."
+      emptyMessage="No favorites yet. Tap the heart on a photograph to keep it here."
     />
   )
 }

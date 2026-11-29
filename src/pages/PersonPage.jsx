@@ -31,6 +31,8 @@ const TABS = [
   { to: 'ancestry', label: 'Ancestry' },
   { to: 'scrapbook', label: 'Scrapbook' },
   { to: 'travel', label: 'Travel', flag: 'CAN_VIEW_MAP' },   // it's a map
+  // Someone else's hearts need CAN_VIEW_OTHERS_FAVORITES; your own don't.
+  { to: 'favorites', label: 'Favorites', flag: 'CAN_VIEW_OTHERS_FAVORITES', ownNeedsNoFlag: true },
 ]
 
 const IMAGE = /\.(jpe?g|png|heic|heif|webp)$/i
@@ -40,7 +42,8 @@ export function PersonPage() {
   const navigate = useNavigate()
   const isAdmin = useIsAdmin()
   const { me } = useMe()
-  const tabs = TABS.filter(t => !t.flag || can(me, t.flag))
+  const own = !!me?.person?.id && me.person.id === id
+  const tabs = TABS.filter(t => !t.flag || (t.ownNeedsNoFlag && own) || can(me, t.flag))
   const [person, setPerson] = useState(null)
   const [relatives, setRelatives] = useState(null)
   const [photoSet, setPhotoSet] = useState({ forId: null, paths: [] })
