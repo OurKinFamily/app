@@ -39,14 +39,22 @@ export function visiblePages(nav, entitlements) {
  *   a person's page (/people/<id>…) is about the person, so it needs
  *     CAN_VIEW_PEOPLE rather than the People list's page flag — people are
  *     reached from everywhere, not just that list;
- *   the Family tree and Biographies pages are people too: page flag + CAN_VIEW_PEOPLE.
+ *   pages showing a kind of thing need its "see" flag too (ALSO_NEEDS): Family
+ *   tree and Biographies + CAN_VIEW_PEOPLE, Albums + CAN_VIEW_ALBUMS,
+ *   Scrapbook + CAN_VIEW_COLLECTIONS.
  * An empty list means no flag governs the path.
  */
-const PEOPLE_TOO = new Set(['/family', '/biographies'])
+// Pages that show a kind of thing need that thing's "see" flag as well.
+const ALSO_NEEDS = {
+  '/family': 'CAN_VIEW_PEOPLE',
+  '/biographies': 'CAN_VIEW_PEOPLE',
+  '/albums': 'CAN_VIEW_ALBUMS',
+  '/scrapbook': 'CAN_VIEW_COLLECTIONS',
+}
 
 export function flagsFor(pathname, nav) {
   if (/^\/people\/[^/]+/.test(pathname)) return ['CAN_VIEW_PEOPLE']
   const page = pageFor(pathname, nav)
   if (!page) return []
-  return PEOPLE_TOO.has(page.to) ? [pageFlag(page.label), 'CAN_VIEW_PEOPLE'] : [pageFlag(page.label)]
+  return ALSO_NEEDS[page.to] ? [pageFlag(page.label), ALSO_NEEDS[page.to]] : [pageFlag(page.label)]
 }

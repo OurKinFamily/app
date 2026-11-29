@@ -42,6 +42,7 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
   const canDate = useCan('CAN_EDIT_DATES', isAdmin) && bulk
   const canPlace = useCan('CAN_EDIT_LOCATIONS', isAdmin) && bulk
   const canDelete = useCan('CAN_DELETE_PHOTOS', isAdmin)
+  const canAddToAlbums = useCan('CAN_ADD_TO_ALBUMS')
 
   const n = paths.length
 
@@ -96,7 +97,7 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
             {pickingKind && <DownloadMenu kinds={kinds} onPick={download} onClose={() => setPickingKind(false)} />}
           </span>}
 
-          {onAddToAlbum && (
+          {onAddToAlbum && canAddToAlbums && (
             <Act icon={Album} label="Add to album" onClick={() => onAddToAlbum(paths)} disabled={!!busy} />
           )}
 

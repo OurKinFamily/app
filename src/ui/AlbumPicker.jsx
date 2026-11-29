@@ -3,6 +3,8 @@ import { Album, Check, Lock, Plus } from 'lucide-react'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import { LoadingDots } from './LoadingDots'
 import { C } from './tokens'
+import { useAlbumPermissions } from '../lib/useAlbumPermissions'
+import { visibilityOf } from '../lib/albumVisibility'
 
 /**
  * Put photographs in an album.
@@ -21,6 +23,7 @@ export function AlbumPicker({ paths, onClose }) {
   const [added, setAdded] = useState(() => new Set())
   const [busy, setBusy] = useState(null)
   const [creating, setCreating] = useState(false)
+  const may = useAlbumPermissions(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -85,7 +88,7 @@ export function AlbumPicker({ paths, onClose }) {
           </div>
 
           <div style={{ overflowY: 'auto', padding: '0 8px 8px', flex: 1 }}>
-            <button
+            {may.create && <button
               type="button"
               onClick={() => setCreating(true)}
               style={{ ...rowStyle, color: C.activeText }}
@@ -94,7 +97,7 @@ export function AlbumPicker({ paths, onClose }) {
                 <Plus size={16} />
               </span>
               New album
-            </button>
+            </button>}
 
             {albums === null && <LoadingDots />}
 
@@ -104,7 +107,8 @@ export function AlbumPicker({ paths, onClose }) {
               </p>
             )}
 
-            {albums?.map(a => {
+            {/* Only albums they may add to: their own, with "albums they made". */}
+            {albums?.filter(may.canAddTo).map(a => {
               const done = added.has(a.id)
               return (
                 <button
@@ -115,7 +119,7 @@ export function AlbumPicker({ paths, onClose }) {
                   style={rowStyle}
                 >
                   <span style={iconBox}>
-                    {a.is_private ? <Lock size={15} /> : <Album size={15} />}
+                    {visibilityOf(a) === 'private' ? <Lock size={15} /> : <Album size={15} />}
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{

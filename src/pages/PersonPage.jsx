@@ -30,8 +30,8 @@ const TABS = [
   { to: 'circles', label: 'Circles' },
   { to: 'timeline', label: 'Timeline' },
   { to: 'ancestry', label: 'Ancestry' },
-  { to: 'scrapbook', label: 'Scrapbook' },
-  { to: 'travel', label: 'Travel', flag: 'CAN_VIEW_MAP' },   // it's a map
+  { to: 'scrapbook', label: 'Scrapbook', flag: 'CAN_VIEW_COLLECTIONS' },
+  { to: 'travel', label: 'Travel', flag: 'CAN_VIEW_MAP', also: 'CAN_VIEW_TRAVEL' },   // a map, of a person
   // Someone else's hearts need CAN_VIEW_OTHERS_FAVORITES; your own don't.
   { to: 'favorites', label: 'Favorites', flag: 'CAN_VIEW_OTHERS_FAVORITES', ownNeedsNoFlag: true },
 ]
@@ -44,7 +44,8 @@ export function PersonPage() {
   const may = usePersonPermissions()
   const { me } = useMe()
   const own = !!me?.person?.id && me.person.id === id
-  const tabs = TABS.filter(t => !t.flag || (t.ownNeedsNoFlag && own) || can(me, t.flag))
+  const tabs = TABS.filter(t => !t.flag || (t.ownNeedsNoFlag && own)
+    || (can(me, t.flag) && (!t.also || can(me, t.also))))
   const [person, setPerson] = useState(null)
   const [relatives, setRelatives] = useState(null)
   const [photoSet, setPhotoSet] = useState({ forId: null, paths: [] })

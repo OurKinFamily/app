@@ -1,3 +1,4 @@
+import { useCan } from '../contexts/MeContext'
 import { useState } from 'react'
 import { DownloadMenu } from './DownloadMenu'
 import { useDownloadKinds } from '../lib/useDownloadKinds'
@@ -22,6 +23,7 @@ export function DetailToolbar({
   onDownload, onDelete, onConfirmDelete, onToggleInfo,
 }) {
   const kinds = useDownloadKinds()
+  const canAddToAlbums = useCan('CAN_ADD_TO_ALBUMS')
   const [picking, setPicking] = useState(false)
   return (
     <>
@@ -41,7 +43,7 @@ export function DetailToolbar({
               />
             </Action>
           )}
-          {onAddToAlbum && (
+          {onAddToAlbum && canAddToAlbums && (
             <Action label="Add to album" onClick={() => onAddToAlbum(item)}>
               <Album size={17} />
             </Action>

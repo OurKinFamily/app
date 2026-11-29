@@ -69,3 +69,12 @@ describe('flagsFor', () => {
     expect(flagsFor(path, nav)).toEqual(flags)
   })
 })
+
+describe('flagsFor, albums and scrapbook', () => {
+  const nav = [{ items: [{ to: '/albums', label: 'Albums' }, { to: '/scrapbook', label: 'Scrapbook' }] }]
+  it.each([
+    ['/albums', ['CAN_OPEN_ALBUMS', 'CAN_VIEW_ALBUMS']],
+    ['/albums/a1', ['CAN_OPEN_ALBUMS', 'CAN_VIEW_ALBUMS']],
+    ['/scrapbook', ['CAN_OPEN_SCRAPBOOK', 'CAN_VIEW_COLLECTIONS']],
+  ])('%s needs %j', (path, flags) => expect(flagsFor(path, nav)).toEqual(flags))
+})

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { thumbUrl } from '../lib/media'
 import { Avatar } from '../ui/Avatar'
+import { Album as AlbumIcon } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { Pill } from '../ui/admin/users/UserBits'
 import { card } from '../ui/admin/users/userStyles'
@@ -77,15 +78,19 @@ function EditRow({ change: c, first, onDone }) {
   }
 
   const isPerson = c.thing_type === 'person'
-  // A person's change links to their page; a photo's to the photo.
-  const photo = isPerson ? `/people/${c.thing_id}` : `/photo/${c.thing_id}`
+  const isAlbum = c.thing_type === 'album'
+  // A person's change links to their page, an album's to the album, a photo's to the photo.
+  const photo = isPerson ? `/people/${c.thing_id}` : isAlbum ? `/albums/${c.thing_id}` : `/photo/${c.thing_id}`
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
                   borderTop: first ? 0 : `1px solid ${C.border}`,
                   // An undone edit is history, not news: faded as well as struck through.
                   opacity: undone ? 0.5 : 1 }}>
       <Link to={photo} style={{ flexShrink: 0, lineHeight: 0 }}>
-        {isPerson
+        {isAlbum
+          ? <span style={{ width: 52, height: 52, display: 'grid', placeItems: 'center', borderRadius: 8,
+                           background: C.surface, color: C.muted }}><AlbumIcon size={22} /></span>
+          : isPerson
           ? <span style={{ width: 52, display: 'grid', placeItems: 'center' }}><Avatar name={c.after?.name || c.before?.name || '?'} size={44} /></span>
           : <img src={thumbUrl(c.thing_id)} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} />}
       </Link>
@@ -119,6 +124,7 @@ const FIELDS = {
   hidden: { label: 'Hidden', bg: '#eceff1', fg: '#455a64' },    // slate
   face: { label: 'Face', bg: '#fce4ec', fg: '#ad1457' },         // pink
   person: { label: 'Person', bg: '#e8eaf6', fg: '#3949ab' },     // indigo
+  album: { label: 'Album', bg: '#fff3e0', fg: '#b45309' },       // orange
 }
 const OTHER = { bg: C.surface, fg: C.muted }
 
@@ -151,6 +157,19 @@ function Sentence({ c, count = 1, to }) {
   const thing = <Link to={to} style={link}>{count > 1 ? `${count} photos` : 'a photo'}</Link>
   const from = describeValue(c.field, c.before)
   const now = describeValue(c.field, c.after)
+  if (c.field === 'album') {
+    const album = <Link to={to} style={link}>{c.after?.name || 'an album'}</Link>
+    const n = c.after?.count || 1
+    switch (c.after?.action) {
+      case 'create': return <>Made the album {album}</>
+      case 'edit': return <>Edited the album {album}</>
+      case 'add_photos': return <>Added {n === 1 ? 'a photo' : `${n} photos`} to {album}</>
+      case 'remove_photos': return <>Removed {n === 1 ? 'a photo' : `${n} photos`} from {album}</>
+      case 'delete': return <>Deleted the album {b(c.after?.name || '')}</>
+      case 'undo': return <>Undid a change to the album {album}</>
+      default: return <>Changed the album {album}</>
+    }
+  }
   if (c.field === 'person') {
     const who = <Link to={to} style={link}>{c.after?.name || 'someone'}</Link>
     const other = b(c.after?.target_name || 'someone')

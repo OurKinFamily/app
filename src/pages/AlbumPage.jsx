@@ -13,6 +13,7 @@ import { nextAfterRemoval } from '../lib/nextAfterRemoval'
 import { useFavorites } from '../lib/useFavorites'
 import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
+import { useAlbumPermissions } from '../lib/useAlbumPermissions'
 
 /**
  * One album.
@@ -30,6 +31,7 @@ export function AlbumPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [album, setAlbum] = useState(null)
+  const may = useAlbumPermissions(album)
   const [missing, setMissing] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [selectionMode, setSelectionMode] = useState(false)
@@ -161,15 +163,16 @@ export function AlbumPage() {
         <ArrowLeft size={15} /> Albums
       </button>
 
+      {/* Each control its own permission, honouring "albums they made". */}
       <AlbumHeader
         album={album}
         selectedCount={selected.size}
-        onEdit={() => setEditing(true)}
-        onDelete={removeAlbum}
-        onRemoveSelected={removeSelected}
+        onEdit={may.edit || may.share ? () => setEditing(true) : undefined}
+        onDelete={may.remove ? removeAlbum : undefined}
+        onRemoveSelected={may.addPhotos ? removeSelected : undefined}
         onClearSelection={() => { setSelected(new Set()); setSelectionMode(false) }}
-        onSetCover={selected.size === 1 ? () => setCover([...selected][0]) : null}
-        onSetKind={setKind}
+        onSetCover={may.edit && selected.size === 1 ? () => setCover([...selected][0]) : null}
+        onSetKind={may.edit ? setKind : undefined}
       />
 
       {(selectionMode || selected.size > 0) && (
@@ -211,6 +214,8 @@ export function AlbumPage() {
       {editing && (
         <NewAlbumDialog
           album={album}
+          canRename={may.edit}
+          canShare={may.share}
           onClose={() => setEditing(false)}
           onCreated={() => load()}
         />
