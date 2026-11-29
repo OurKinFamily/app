@@ -203,6 +203,17 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     if (!advance?.(item.path)) close()
   }, [close, onRemoved, advance])
 
+  // Hidden is gallery clutter set aside. Returns whether it worked, so the
+  // page can take the tile away when its current view leaves hidden out.
+  const setHidden = useCallback(async (item, hidden) => {
+    const res = await fetch('/api/gallery/media/hidden', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: [item.path], hidden }),
+    })
+    return res.ok
+  }, [])
+
   const download = useCallback(item => {
     const a = document.createElement('a')
     a.href = item.url
@@ -213,7 +224,7 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
   return {
     redate, relocate, assignFace, createPerson, dismissFace, unassignFace,
     rejectGuess,
-    rotate, crop, tone, describe, remove, download, backToOriginal,
+    rotate, crop, tone, describe, remove, download, backToOriginal, setHidden,
     restorePreview, restoreDiscard, restoreApply,
   }
 }

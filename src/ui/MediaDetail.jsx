@@ -6,7 +6,7 @@ import { FaceBoxes } from './FaceBoxes'
 import { C } from './tokens'
 import { CropOverlay } from './CropOverlay'
 import { RestorePreview } from './RestorePreview'
-import { OriginalToggle } from './OriginalToggle'
+import { HiddenBadge, OriginalToggle } from './OriginalToggle'
 import { ToneEditor } from './ToneEditor'
 import { useEditFlow } from '../lib/useEditFlow'
 import { applyCrop } from '../lib/applyCrop'
@@ -49,7 +49,7 @@ export function MediaDetail({
   onToggleFavourite,
   onRotate, onCrop, onTone, onBackToOriginal,
   onRestorePreview, onRestoreDiscard, onRestoreApply,
-  onDownload, onDelete,
+  onDownload, onDelete, onHide,
   onAddToAlbum,
   onShowInfo,
   detail,                  // supplied by the style guide; otherwise fetched
@@ -193,7 +193,7 @@ export function MediaDetail({
             onRotate={edits.rotate}
             onStartCrop={edits.startCrop}
             onRestore={edits.restore}
-            repair={detailData?.repair}
+            repair={detailData?.repair} hidden={detailData?.hidden} onHide={afterChange(onHide)}
             onTone={edits.tone}
             onCrop={edits.crop}
             onDownload={onDownload}
@@ -270,15 +270,14 @@ export function MediaDetail({
 
         {/* Over the photograph, inside the same box, so the coordinates line
             up without any extra offset maths. */}
-        {originalUrl && !crop && (
-          <OriginalToggle
-            showing={showOriginal}
-            onToggle={() => setShowOriginal(v => !v)}
-            onUseOriginal={edits.original && afterChange(async () => {
-              await edits.original(item); setShowOriginal(false)
-            })}
-          />
-        )}
+        {!crop && detailData?.hidden && <HiddenBadge />}
+        {originalUrl && !crop && <OriginalToggle
+          showing={showOriginal}
+          onToggle={() => setShowOriginal(v => !v)}
+          onUseOriginal={edits.original && afterChange(async () => {
+            await edits.original(item); setShowOriginal(false)
+          })}
+        />}
 
         {/* Not over the original: the boxes belong to the edited picture. */}
         {!crop && canFaces && !showOriginal && <FaceBoxes

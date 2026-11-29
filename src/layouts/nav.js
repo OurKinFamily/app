@@ -1,7 +1,7 @@
 import {
-  Activity, Album, BookOpen, ClipboardList, Images, LayoutDashboard, MapPin,
+  Activity, Album, BookOpen, ClipboardList, EyeOff, Images, LayoutDashboard, MapPin,
   Notebook, Palette, Play, ShieldCheck, Sparkles, Star, Trees, UserCheck, UserCog, UserPlus, Users,
-  Users2, Wand2,
+  Users2, Wand2, Trash2,
 } from 'lucide-react'
 
 /**
@@ -56,6 +56,10 @@ export const NAV = [
       { to: '/admin/overview', label: 'Archive report', icon: ClipboardList },
       { to: '/admin/jobs', label: 'Jobs', icon: Play },
       { to: '/admin/mosaic', label: 'Mosaic', icon: Palette },
+      // Photos set aside from the gallery, and photos deleted — both to find
+      // and bring back.
+      { to: '/admin/hidden', label: 'Hidden', icon: EyeOff },
+      { to: '/admin/trash', label: 'Trash', icon: Trash2 },
       { to: '/admin/users', label: 'Users', icon: UserCog },
       { to: '/admin/roles', label: 'Roles', icon: ShieldCheck },
     ],

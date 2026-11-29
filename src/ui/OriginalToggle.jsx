@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eye, Undo2 } from 'lucide-react'
+import { Eye, EyeOff, Undo2 } from 'lucide-react'
 
 /**
  * "This photograph has been edited — here is what it looked like before."
@@ -57,5 +57,23 @@ export function OriginalToggle({ showing, onToggle, onUseOriginal }) {
         {showing && 'Original'}
       </button>
     </div>
+  )
+}
+
+/**
+ * Lower-left of a photo that's hidden from the gallery, so whoever is
+ * looking at it (from Hidden, or with hidden photos included) knows.
+ * Lives here beside the original toggle: the two corner markers of the
+ * picture, drawn the same way.
+ */
+export function HiddenBadge() {
+  return (
+    <span style={{
+      position: 'absolute', left: 12, bottom: 12, zIndex: 6,
+      display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 12px',
+      borderRadius: 15, fontSize: 12, background: 'rgba(0,0,0,.55)', color: '#fff',
+    }}>
+      <EyeOff size={15} /> Hidden
+    </span>
   )
 }

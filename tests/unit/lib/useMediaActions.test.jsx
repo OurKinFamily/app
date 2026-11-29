@@ -148,6 +148,26 @@ describe('useMediaActions', () => {
     })
   })
 
+  describe('hiding from the gallery', () => {
+    it('sends the photo and which way, and says whether it worked', async () => {
+      const s = setup()
+      let ok
+      await act(async () => { ok = await s.result.current.setHidden(ITEM, true) })
+      expect(ok).toBe(true)
+      const [url, init] = global.fetch.mock.calls[0]
+      expect(url).toBe('/api/gallery/media/hidden')
+      expect(JSON.parse(init.body)).toEqual({ paths: ['archive/2026/a b.jpg'], hidden: true })
+    })
+
+    it('reports a refusal', async () => {
+      global.fetch = vi.fn(() => refused(403))
+      const s = setup()
+      let ok
+      await act(async () => { ok = await s.result.current.setHidden(ITEM, false) })
+      expect(ok).toBe(false)
+    })
+  })
+
   describe('changing the picture itself', () => {
     // The file keeps its URL, so without a new token the browser goes on
     // showing the copy it already has. Closing the lightbox only hid the stale

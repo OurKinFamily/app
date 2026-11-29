@@ -24,6 +24,8 @@ import { PersonAncestry } from './pages/PersonAncestry'
 import { PersonScrapbook } from './pages/PersonScrapbook'
 import { PersonTravel } from './pages/PersonTravel'
 import { PersonFavorites } from './pages/PersonFavorites'
+import { HiddenPage } from './pages/HiddenPage'
+import { TrashPage } from './pages/TrashPage'
 import { AssignedFaces } from './pages/AssignedFaces'
 import { GroupsPage } from './pages/GroupsPage'
 import { FaceSuggestions } from './pages/FaceSuggestions'
@@ -179,6 +181,10 @@ export default function App() {
                   <Route path="/admin/health" element={<HealthPage />} />
                   <Route path="/admin/mosaic" element={<MosaicPage />} />
                   <Route path="/admin/jobs" element={<JobsPage />} />
+                  <Route path="/admin/trash" element={<TrashPage />} />
+                  <Route path="/admin/hidden" element={<HiddenPage />}>
+                    <Route path="photo/*" element={null} />
+                  </Route>
                   <Route path="/admin/users" element={<UsersPage />} />
                   <Route path="/admin/users/:id" element={<UserPage />}>
                     <Route index element={<Navigate to="activity" replace />} />

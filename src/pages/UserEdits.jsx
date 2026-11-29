@@ -111,6 +111,7 @@ const FIELDS = {
   caption: { label: 'Caption', bg: '#fef7e0', fg: '#8a5300' }, // amber
   image: { label: 'Picture', bg: '#f3e8fd', fg: '#7627bb' },    // purple
   tag: { label: 'Tag', bg: '#e4f7fb', fg: '#00727f' },          // teal
+  hidden: { label: 'Hidden', bg: '#eceff1', fg: '#455a64' },    // slate
 }
 const OTHER = { bg: C.surface, fg: C.muted }
 
@@ -135,6 +136,7 @@ const b = t => <b style={{ fontWeight: 500 }}>{t}</b>
 const PICTURE_VERBS = {
   rotate: 'Rotated', crop: 'Cropped', tone: 'Adjusted the light on',
   repair: 'Repaired scratches and dust on', original: 'Put back the original of',
+  delete: 'Deleted', undelete: 'Restored from the trash',
 }
 
 /** The change, said the way you'd say it out loud. */
@@ -142,6 +144,11 @@ function Sentence({ c, count = 1, to }) {
   const thing = <Link to={to} style={link}>{count > 1 ? `${count} photos` : 'a photo'}</Link>
   const from = describeValue(c.field, c.before)
   const now = describeValue(c.field, c.after)
+  if (c.field === 'hidden') {
+    return c.after?.hidden
+      ? <>{c.undoes ? 'Undid a change, hiding' : 'Hid'} {thing} from the gallery</>
+      : <>{c.undoes ? 'Undid a change, bringing' : 'Brought'} {thing} back into the gallery</>
+  }
   if (c.undoes) {
     return <>Undid a change, putting the {c.field === 'caption' ? 'caption' : c.field} on {thing} back to {b(now || 'nothing')}</>
   }

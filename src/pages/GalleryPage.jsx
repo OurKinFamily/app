@@ -13,6 +13,7 @@ import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
 import { GalleryFilterPanel } from '../ui/GalleryFilterPanel'
 import { NO_FILTERS, activeCount, toQuery } from '../ui/galleryFilters'
+import { useCan, useIsAdmin } from '../contexts/MeContext'
 
 /**
  * The gallery. The real one — live data, live actions.
@@ -50,6 +51,8 @@ export function GalleryPage({
   emptyMessage,
   // Where this view lives, so the open photograph can have an address.
   basePath = '/',
+  // This view shows only hidden photos (the Hidden page), whatever the filters say.
+  onlyHidden = false,
 }) {
   // The panel's state lives here because the query string built from it is
   // the identity of the view: counts, items and the scrubber all have to be
@@ -154,7 +157,7 @@ export function GalleryPage({
 
   const {
     redate, relocate, assignFace, createPerson, dismissFace, unassignFace, rejectGuess,
-    rotate, crop, tone, describe, remove, download, backToOriginal,
+    rotate, crop, tone, describe, remove, download, backToOriginal, setHidden,
     restorePreview, restoreDiscard, restoreApply,
   } = useMediaActions({
     openPath,
@@ -167,6 +170,18 @@ export function GalleryPage({
       return !!next
     }, [ordered, removed, setOpen]),
   })
+
+  // Hide (gallery clutter set aside), and take the tile away if this view
+  // leaves it out — then carry on to the next photo, as delete does.
+  const canHide = useCan('CAN_HIDE_PHOTOS', useIsAdmin())
+  const hide = async (item, hidden) => {
+    if (!(await setHidden(item, hidden))) return
+    const view = onlyHidden ? 'only' : filters.hidden
+    if (hidden ? view !== 'hide' : view !== 'only') return
+    setRemoved(cur => new Set(cur).add(item.path))
+    const next = nextAfterRemoval(ordered, item.path, removed)
+    setOpen(next || null, { replace: true })
+  }
 
   // Where the open photograph sits in what has loaded, so the arrows know
   // whether there is anywhere to go.
@@ -224,6 +239,7 @@ export function GalleryPage({
           onClear={clearSelection}
           onAddToAlbum={setAlbumFor}
           onChanged={() => window.location.reload()}
+          besideScrubber
         />
       )}
 
@@ -293,6 +309,7 @@ export function GalleryPage({
           onDownload={download}
           onAddToAlbum={item => setAlbumFor([item.path])}
           onDelete={remove}
+          onHide={canHide ? hide : undefined}
           hasPrev={index > 0}
           hasNext={index >= 0 && index < ordered.length - 1}
           onPrev={() => step(-1)}

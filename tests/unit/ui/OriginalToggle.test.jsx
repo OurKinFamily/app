@@ -41,3 +41,11 @@ describe('OriginalToggle', () => {
     })
   })
 })
+
+describe('HiddenBadge', () => {
+  it('says the photo is hidden', async () => {
+    const { HiddenBadge } = await import('../../../src/ui/OriginalToggle')
+    render(<HiddenBadge />)
+    expect(screen.getByText('Hidden')).toBeInTheDocument()
+  })
+})

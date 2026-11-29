@@ -1,4 +1,4 @@
-import { Album, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
+import { Album, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X, Eye, EyeOff } from 'lucide-react'
 import { Action } from './DetailControls'
 import { ConfirmPopover } from './ConfirmPopover'
 
@@ -15,7 +15,7 @@ import { ConfirmPopover } from './ConfirmPopover'
 export function DetailToolbar({
   item, wide, favourited, showInfo, confirmDelete,
   onClose, onToggleFavourite, onAddToAlbum, onRotate, onStartCrop, onCrop, onRestore, onTone,
-  repair,
+  repair, hidden, onHide,
   onDownload, onDelete, onConfirmDelete, onToggleInfo,
 }) {
   return (
@@ -68,6 +68,12 @@ export function DetailToolbar({
               <Sparkles size={17} />
             </Action>
           )}
+          {onHide && (
+            <Action label={hidden ? 'Unhide — back in the gallery' : 'Hide from the gallery'}
+                    onClick={() => onHide(item, !hidden)}>
+              {hidden ? <Eye size={17} /> : <EyeOff size={17} />}
+            </Action>
+          )}
           {onDownload && (
             <Action label="Download" onClick={() => onDownload(item)}>
               <Download size={17} />
@@ -82,7 +88,7 @@ export function DetailToolbar({
                 <ConfirmPopover
                   align="right"
                   message="Move this to the trash?"
-                  detail="The file and its sidecars move to /photos/trash and can be put back. Face assignments on it are lost."
+                  detail="It goes to the Trash (Admin → Trash), and Restore brings it back with its faces, albums and favorites."
                   confirmLabel="Yes, delete"
                   onCancel={() => onConfirmDelete(false)}
                   onConfirm={async () => {

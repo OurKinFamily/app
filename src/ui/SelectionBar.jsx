@@ -16,7 +16,7 @@ import { C } from './tokens'
  * undone by unfavouriting them, and a redate can be redated. Only the trash
  * needs a moment's thought, and it says how many.
  */
-export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact }) {
+export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact, besideScrubber }) {
   const [dating, setDating] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const { busy, favourite, unfavourite, redate, remove, download } = useBulkActions({
@@ -39,6 +39,9 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact 
       display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
       margin: compact ? '0 -6px 8px' : '0 -6px',
       padding: 6,
+      // The gallery's year scrubber is pinned to the window's right edge,
+      // above the page; without room the last button (delete) sat under it.
+      paddingRight: besideScrubber ? 84 : 6,
       borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`,
       background: C.bg,
     }}>
