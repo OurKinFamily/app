@@ -12,9 +12,9 @@ import { createInvite } from '../../../lib/auth'
  * Invite someone: their email, and who they are in the tree.
  *
  * The person is required — every account belongs to someone in the tree.
- * Roles come later, with the role editor. Until email is wired, the finished
- * dialog shows the invite link to copy and send by hand (it's also in the api
- * log as "email.would_send").
+ * Roles come later, with the role editor. The invitation is emailed from
+ * Stephen (api: app.services.email); the finished dialog says whether it went,
+ * and always shows the link too, to copy and send by hand if it didn't.
  */
 export function InviteDialog({ onClose }) {
   const [email, setEmail] = useState('')
@@ -24,6 +24,7 @@ export function InviteDialog({ onClose }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [link, setLink] = useState(null)
+  const [emailed, setEmailed] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -40,15 +41,18 @@ export function InviteDialog({ onClose }) {
     setError(null)
     const res = await createInvite(email.trim(), person.id)
     setBusy(false)
-    if (res.ok) setLink(res.data.link)
+    if (res.ok) { setLink(res.data.link); setEmailed(!!res.data.emailed) }
     else setError(res.error)
   }
 
   if (link) {
     return (
-      <Modal title="Invitation ready" onClose={onClose} footer={<Pill primary onClick={onClose}>Done</Pill>}>
+      <Modal title={emailed ? 'Invitation sent' : 'Invitation ready'} onClose={onClose}
+             footer={<Pill primary onClick={onClose}>Done</Pill>}>
         <p style={{ margin: '0 0 12px', fontSize: 14 }}>
-          {person.name} ({email}) can join with this link. Email isn't hooked up yet, so send it yourself:
+          {emailed
+            ? <>An invitation is on its way to {person.name} at {email}. If it doesn&rsquo;t turn up, send them this link yourself:</>
+            : <>The email didn&rsquo;t go, so send {person.name} ({email}) this link yourself:</>}
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 10, borderRadius: 10,
                       background: C.surface, fontSize: 12.5, wordBreak: 'break-all' }}>
