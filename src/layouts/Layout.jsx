@@ -70,6 +70,9 @@ export function Layout() {
   // mirrors the route guards rather than reimplementing them: anything hidden
   // here would have bounced them anyway.
   const canSeeGallery = !!me?.can_see_gallery
+  // Upload (CAN_UPLOAD), where the archive can be written to. Before sessions:
+  // gallery viewers on a writable archive, as it always was.
+  const canUpload = can(me, 'CAN_UPLOAD', canSeeGallery && canEditMedia) && (me?.can_edit_media ?? false)
   const allowed = need => (
     need === 'admin' ? isAdmin
       : need === 'gallery' ? canSeeGallery
@@ -191,7 +194,7 @@ export function Layout() {
         {/* Only for whoever can add to the archive. An upload button that
             bounces a family member somewhere else reads as a broken app
             rather than as one that was never theirs to add to. */}
-        {canSeeGallery && canEditMedia && (
+        {canUpload && (
           <Link
             to="/upload"
             aria-label="Add photographs"

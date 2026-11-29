@@ -162,7 +162,7 @@ export default function App() {
                     <Route path="photo/*" element={null} />
                   </Route>
                   <Route path="/places" element={<Can flag="CAN_VIEW_MAP" fallback={<NotOpen what="Maps" />}><PlacesPage /></Can>} />
-                  <Route path="/upload" element={<UploadPage />} />
+                  <Route path="/upload" element={<Can flag="CAN_UPLOAD" fallback={<NotOpen what="Uploading" are="isn't" />}><UploadPage /></Can>} />
                 </Route>
 
                 {/* Back of house: the work of turning a pile of files into an archive.
