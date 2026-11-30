@@ -15,19 +15,25 @@ import { useCallback } from 'react'
  */
 export function useMediaActions({ openPath, close, onVersion, onRemoved, advance }) {
   const redate = useCallback(async (item, patch) => {
-    await fetch(`/api/gallery/media?path=${encodeURIComponent(item.path)}`, {
+    const res = await fetch(`/api/gallery/media?path=${encodeURIComponent(item.path)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     })
+    // The lightbox shows the change before this answers (app#143); only a
+    // throw puts it back. These used to ignore the answer altogether.
+    if (!res.ok) throw new Error(`${res.status}`)
   }, [])
 
   const relocate = useCallback(async (item, patch) => {
-    await fetch(`/api/gallery/media/location?path=${encodeURIComponent(item.path)}`, {
+    const res = await fetch(`/api/gallery/media/location?path=${encodeURIComponent(item.path)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     })
+    // The lightbox shows the change before this answers (app#143); only a
+    // throw puts it back. These used to ignore the answer altogether.
+    if (!res.ok) throw new Error(`${res.status}`)
   }, [])
 
   // Face actions go to /face-tags (api app/routers/face_tags.py): each its

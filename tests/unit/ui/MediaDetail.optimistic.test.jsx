@@ -14,7 +14,7 @@ const item = { path: 'v.mov', url: '/v.mov', timestamp: '2026-11-26T15:57:34' }
 const margaret = { id: 'p2', name: 'Margaret Young', birth_date: '2016-03-01' }
 const json = body => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
 
-function setup() {
+function setup({ onDescribe } = {}) {
   let tagged = false
   let answerTag
   global.fetch = vi.fn((url, init = {}) => {
@@ -24,6 +24,7 @@ function setup() {
     if (url.startsWith('/api/gallery/detail')) {
       return json({
         path: 'v.mov',
+        description: 'At the lake',
         timestamp: { value: '2026-11-26T15:57:34' },
         people: tagged ? [{ face_index: 0, bbox: [0, 0, 1, 1], ...margaret }] : [],
         unidentified: tagged ? [] : [{
@@ -43,7 +44,7 @@ function setup() {
   }
   render(
     <MemoryRouter><MeProvider>
-      <MediaDetail item={item} onClose={() => {}} onAssignFace={onAssignFace} />
+      <MediaDetail item={item} onClose={() => {}} onAssignFace={onAssignFace} onDescribe={onDescribe} />
     </MeProvider></MemoryRouter>,
   )
   return { answer: () => act(async () => { answerTag() }) }
@@ -57,8 +58,8 @@ async function nameTheFace() {
 
 beforeEach(() => _reset())
 
-describe('MediaDetail — naming a face', () => {
-  it('shows the name before the save answers', async () => {
+describe('MediaDetail — edits shown before they are saved', () => {
+  it('shows a new name before the save answers', async () => {
     setup()
     await nameTheFace()
     expect(await screen.findByText('Margaret Young')).toBeInTheDocument()
@@ -79,5 +80,28 @@ describe('MediaDetail — naming a face', () => {
     expect(await screen.findByText('Margaret Young')).toBeInTheDocument()
     await s.answer()
     expect(await screen.findByText('Age 10')).toBeInTheDocument()
+  })
+
+  describe('the caption', () => {
+    async function writeCaption(text) {
+      const box = await screen.findByDisplayValue('At the lake')
+      fireEvent.change(box, { target: { value: text } })
+      fireEvent.blur(box)
+      return box
+    }
+
+    it('shows the new caption before the save answers', async () => {
+      setup({ onDescribe: () => new Promise(() => {}) })
+      const box = await writeCaption('Henry at the lake')
+      expect(box).toHaveValue('Henry at the lake')
+    })
+
+    it('goes back to the old one when the save fails', async () => {
+      let fail
+      setup({ onDescribe: () => new Promise((_, rej) => { fail = rej }) })
+      const box = await writeCaption('Henry at the lake')
+      await act(async () => { fail(new Error('500')) })
+      expect(box).toHaveValue('At the lake')
+    })
   })
 })

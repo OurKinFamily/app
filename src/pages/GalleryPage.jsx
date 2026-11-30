@@ -175,7 +175,8 @@ export function GalleryPage({
   // leaves it out — then carry on to the next photo, as delete does.
   const canHide = useCan('CAN_HIDE_PHOTOS', useIsAdmin())
   const hide = async (item, hidden) => {
-    if (!(await setHidden(item, hidden))) return
+    // Throws so the lightbox puts the badge back (app#143).
+    if (!(await setHidden(item, hidden))) throw new Error('not saved')
     const view = onlyHidden ? 'only' : filters.hidden
     if (hidden ? view !== 'hide' : view !== 'only') return
     setRemoved(cur => new Set(cur).add(item.path))

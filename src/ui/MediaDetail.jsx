@@ -21,7 +21,7 @@ import { useElementRect } from '../lib/useElementRect'
 import { useIsWide } from '../lib/useIsWide'
 import { useVideoCaptions } from '../lib/useVideoCaptions'
 import { DetailVideo } from './DetailVideo'
-import { useOptimisticFaceEdits } from '../lib/useOptimisticFaceEdits'
+import { useOptimisticEdits } from '../lib/useOptimisticEdits'
 
 /**
  * One photograph, full size. Placeholder — the photo, a way out, nothing else.
@@ -114,8 +114,9 @@ export function MediaDetail({
   })
 
   const faces = facesFrom(detailData)
-  const faceEdits = useOptimisticFaceEdits(item?.path, detailData, {
+  const shown = useOptimisticEdits(item?.path, detailData, {
     onAssignFace, onCreatePerson, onUnassignFace, onDismissFace, onRejectGuess,
+    onDescribe, onRedate, onRelocate, onHide,
   })
   useLightboxKeys({ onClose, onPrev, onNext, hasPrev, hasNext })
 
@@ -198,7 +199,7 @@ export function MediaDetail({
             onRotate={edits.rotate}
             onStartCrop={edits.startCrop}
             onRestore={edits.restore}
-            repair={detailData?.repair} hidden={detailData?.hidden} onHide={afterChange(onHide)}
+            repair={detailData?.repair} hidden={detailData?.hidden} onHide={shown.onHide}
             onTone={edits.tone}
             onCrop={edits.crop}
             onDownload={onDownload}
@@ -310,13 +311,9 @@ export function MediaDetail({
           onDetail={setDetailData}
           hoveredFace={hoveredFace}
           onHoverFace={setHoveredFace}
-          onRedate={afterChange(onRedate)}
-          onRelocate={afterChange(onRelocate)}
-          // Passed straight through, at last: it arrived here and stopped, so
-          // the caption field saved to nobody and said nothing.
-          onDescribe={afterChange(onDescribe)}
-          // Shown at once, saved behind — lib/useOptimisticFaceEdits.
-          {...faceEdits}
+          // Every edit here shows at once and saves behind —
+          // lib/useOptimisticEdits. onHide is the toolbar's, not the panel's.
+          {...shown}
           revision={revision}
           naming={namingFace}
           onNaming={setNamingFace}
