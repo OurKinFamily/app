@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  describeApiFailure, installApiErrorReporter, onApiError,
+  describeApiFailure, installApiErrorReporter, onApiError, runQuietly,
 } from '../../../src/lib/apiErrors'
 
 /**
@@ -68,6 +68,39 @@ describe('api errors', () => {
       const res = await w.fetch('/api/albums')
       expect(res.status).toBe(404)
       off()
+    })
+
+    describe('inside runQuietly', () => {
+      // app#143: an optimistic edit says what failed itself ("Couldn't tag
+      // Margaret — put back"); the generic toast would say it twice, worse.
+      it('keeps a refused request off the toast', async () => {
+        const w = { fetch: vi.fn(() => Promise.resolve({ ok: false, status: 500 })) }
+        const off = installApiErrorReporter(w, () => clock)
+        await runQuietly(() => w.fetch('/api/face-tags/tag', { method: 'POST' }))
+        expect(heard).toEqual([])
+        off()
+      })
+
+      it('keeps an unreachable server off the toast', async () => {
+        const w = { fetch: vi.fn(() => Promise.reject(new TypeError('down'))) }
+        const off = installApiErrorReporter(w, () => clock)
+        await expect(runQuietly(() => w.fetch('/api/face-tags/tag'))).rejects.toThrow('down')
+        expect(heard).toEqual([])
+        off()
+      })
+
+      it('hands back what the function returns', () => {
+        expect(runQuietly(() => 7)).toBe(7)
+      })
+
+      it('is loud again afterwards', async () => {
+        const w = { fetch: vi.fn(() => Promise.resolve({ ok: false, status: 500 })) }
+        const off = installApiErrorReporter(w, () => clock)
+        runQuietly(() => 1)
+        await w.fetch('/api/albums')
+        expect(heard).toHaveLength(1)
+        off()
+      })
     })
 
     it('says nothing about a request that succeeded', async () => {

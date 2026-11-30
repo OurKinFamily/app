@@ -57,7 +57,9 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),
     })
-    if (!res.ok) return
+    // Throws rather than returning quietly: the lightbox shows the new name
+    // before this answers (app#143), and only a throw puts it back.
+    if (!res.ok) throw new Error(`${res.status}`)
     const person = await res.json()
     if (person?.id) await assignFace(face, person)
   }, [assignFace])

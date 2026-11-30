@@ -21,6 +21,7 @@ import { useElementRect } from '../lib/useElementRect'
 import { useIsWide } from '../lib/useIsWide'
 import { useVideoCaptions } from '../lib/useVideoCaptions'
 import { DetailVideo } from './DetailVideo'
+import { useOptimisticFaceEdits } from '../lib/useOptimisticFaceEdits'
 
 /**
  * One photograph, full size. Placeholder — the photo, a way out, nothing else.
@@ -113,6 +114,9 @@ export function MediaDetail({
   })
 
   const faces = facesFrom(detailData)
+  const faceEdits = useOptimisticFaceEdits(item?.path, detailData, {
+    onAssignFace, onCreatePerson, onUnassignFace, onDismissFace, onRejectGuess,
+  })
   useLightboxKeys({ onClose, onPrev, onNext, hasPrev, hasNext })
 
   useScrollLock()
@@ -311,11 +315,8 @@ export function MediaDetail({
           // Passed straight through, at last: it arrived here and stopped, so
           // the caption field saved to nobody and said nothing.
           onDescribe={afterChange(onDescribe)}
-          onAssignFace={afterChange(onAssignFace)}
-          onCreatePerson={afterChange(onCreatePerson)}
-          onDismissFace={afterChange(onDismissFace)}
-          onUnassignFace={afterChange(onUnassignFace)}
-          onRejectGuess={afterChange(onRejectGuess)}
+          // Shown at once, saved behind — lib/useOptimisticFaceEdits.
+          {...faceEdits}
           revision={revision}
           naming={namingFace}
           onNaming={setNamingFace}

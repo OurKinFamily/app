@@ -95,10 +95,13 @@ describe('useMediaActions', () => {
       expect(bodyOf().person_id).toBe('new1')
     })
 
-    it('does not try to assign when the person could not be added', async () => {
+    it('fails, without trying to assign, when the person could not be added', async () => {
+      // app#143: the lightbox shows the new name first; only a throw puts it back.
       global.fetch = vi.fn(() => refused(400))
       const s = setup()
-      await act(async () => { await s.result.current.createPerson({ face_index: 0 }, 'Dorothy') })
+      await act(async () => {
+        await expect(s.result.current.createPerson({ face_index: 0 }, 'Dorothy')).rejects.toThrow('400')
+      })
       expect(global.fetch).toHaveBeenCalledTimes(1)
     })
 
