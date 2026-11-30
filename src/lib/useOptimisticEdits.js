@@ -1,10 +1,11 @@
 import { enqueue } from './pendingEdits'
 import * as face from './faceEdits'
+import * as detailEdit from './detailEdits'
 
 /**
- * The lightbox's face handlers, made to show at once and save behind
- * (app#143, lib/pendingEdits): the next face can be named before the last one
- * has been saved.
+ * The lightbox's edit handlers — faces, caption, date, place, hidden — made
+ * to show at once and save behind (app#143, lib/pendingEdits): the next face
+ * can be named before the last one has been saved.
  *
  * Takes the page's own handlers and returns stand-ins under the same names
  * and signatures. Each stand-in returns as soon as the edit is queued. `send` is
@@ -14,8 +15,9 @@ import * as face from './faceEdits'
  * A handler the page didn't pass stays undefined, so the button it drives
  * still doesn't appear.
  */
-export function useOptimisticFaceEdits(path, detail, {
+export function useOptimisticEdits(path, detail, {
   onAssignFace, onCreatePerson, onUnassignFace, onDismissFace, onRejectGuess,
+  onDescribe, onRedate, onRelocate, onHide,
 }) {
   const optimistic = (fn, apply, failure) => fn && ((...args) => {
     enqueue(path, { apply: d => apply(d, ...args), send: () => fn(...args), failure: failure(...args) })
@@ -37,5 +39,17 @@ export function useOptimisticFaceEdits(path, detail, {
     onRejectGuess: optimistic(onRejectGuess,
       (d, f, personId) => face.rejectGuess(d, f.face_index, personId),
       (f, personId) => `Couldn't record that it isn't ${who(f, { id: personId })} — put back`),
+    onDescribe: optimistic(onDescribe,
+      (d, item, text) => detailEdit.describe(d, text),
+      () => "Couldn't save the description — put back"),
+    onRedate: optimistic(onRedate,
+      (d, item, patch) => detailEdit.redate(d, patch),
+      () => "Couldn't change the date — put back"),
+    onRelocate: optimistic(onRelocate,
+      (d, item, patch) => detailEdit.relocate(d, patch),
+      (item, patch) => `Couldn't move it to ${patch.place_name || 'that place'} — put back`),
+    onHide: optimistic(onHide,
+      (d, item, hidden) => detailEdit.setHidden(d, hidden),
+      (item, hidden) => (hidden ? "Couldn't hide it — put back" : "Couldn't unhide it — put back")),
   }
 }

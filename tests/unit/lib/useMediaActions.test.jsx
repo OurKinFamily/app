@@ -42,6 +42,16 @@ describe('useMediaActions', () => {
       expect(bodyOf()).toEqual({ latitude: 1, longitude: 2 })
     })
 
+    it.each(['redate', 'relocate'])('%s fails out loud when refused, so the lightbox can put it back', async name => {
+      // regression(2026-11-30): both ignored the answer, so a refused edit
+      // looked saved (app#143).
+      global.fetch = vi.fn(() => refused(500))
+      const s = setup()
+      await act(async () => {
+        await expect(s.result.current[name](ITEM, { timestamp: '1974-08-03' })).rejects.toThrow('500')
+      })
+    })
+
     it('sends a description', async () => {
       const s = setup()
       await act(async () => { await s.result.current.describe(ITEM, 'Dorothy at the lake') })
