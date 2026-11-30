@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Tests hold no classes the app uses. Scanned, every test file saved reloaded
+   the page open in the browser — mid-edit, with saves in flight (app#143). */
+@source not "../tests";
+
 /* The ground the whole app stands on. This was #0f0f0f, left over from the
    dark app: the light layout painted over most of it, so it only showed where
    the layout did not reach — below short content, and behind the mobile

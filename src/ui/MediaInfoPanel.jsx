@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   X, Calendar, MapPin, Palette, HardDrive,
   Users, Box, Sparkles, Image as ImageIcon,
@@ -16,6 +16,8 @@ import { LocationEditor } from './LocationEditor'
 import { bytes } from './formatBytes'
 import { ConfidenceChip } from './ConfidenceChip'
 import { useFacePermissions } from '../lib/useFacePermissions'
+import { usePendingEdits, withPending } from '../lib/pendingEdits'
+import { useMediaDetail } from '../lib/useMediaDetail'
 
 /**
  * Everything known about one photograph.
@@ -29,31 +31,6 @@ import { useFacePermissions } from '../lib/useFacePermissions'
  * The grid only carries a thin set of fields, so this fetches /gallery/detail
  * for the rest. Everything degrades: a row with nothing to say does not render.
  */
-
-function useMediaDetail(path, version, revision) {
-  // Stamped with the path AND the version it belongs to, so switching
-  // photographs invalidates the old detail during render rather than via an
-  // effect that sets state and triggers a second pass.
-  //
-  // The version matters because editing a photograph does not change its path.
-  // Cropping moves every face box, and keyed on path alone this went on
-  // showing the boxes from before the crop until the page was reloaded.
-  const key = `${path}@${version || 0}#${revision || 0}`
-  const [state, setState] = useState({ key, detail: null })
-  if (state.key !== key) setState({ key, detail: null })
-
-  useEffect(() => {
-    if (!path) return
-    let alive = true
-    fetch(`/api/gallery/detail?path=${encodeURIComponent(path)}`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (alive) setState({ key, detail: d }) })
-      .catch(() => {})
-  }, [path, key])
-
-  return state.key === key ? state.detail : null
-}
-
 
 export function InfoPanel({
   item, wide, onClose, detail: supplied,
@@ -85,7 +62,9 @@ export function InfoPanel({
   // A supplied detail skips the fetch entirely — that's how the style guide
   // pins its examples so they can't drift when the archive does.
   const fetched = useMediaDetail(supplied ? null : item?.path, item?.version, revision)
-  const detail = supplied || fetched
+  // Edits on their way to the server show as already made (app#143).
+  const pending = usePendingEdits(item?.path)
+  const detail = useMemo(() => withPending(supplied || fetched, pending), [supplied, fetched, pending])
 
   // Hand the loaded detail up: the picture needs the bounding boxes, and this
   // is the component that fetched them.

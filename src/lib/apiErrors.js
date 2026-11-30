@@ -36,6 +36,21 @@ const AREAS = {
 
 const listeners = new Set()
 
+// Requests started inside runQuietly() don't report. Read synchronously at the
+// moment fetch is called, which is why a counter works without async context:
+// the caller's own fetch starts before its first await.
+let quietDepth = 0
+
+/**
+ * Call `fn` with its failures kept off the generic toast — for a caller that
+ * says something better itself (lib/pendingEdits: "Couldn't tag Margaret —
+ * put back"). Only the requests `fn` starts before its first await are quiet.
+ */
+export function runQuietly(fn) {
+  quietDepth++
+  try { return fn() } finally { quietDepth-- }
+}
+
 /** Be told about API failures. Returns the unsubscribe. */
 export function onApiError(fn) {
   listeners.add(fn)
@@ -99,14 +114,15 @@ export function installApiErrorReporter(win = globalThis, now = () => Date.now()
     const path = pathOf(input)
     if (!path.startsWith('/api')) return original(input, init)
     const method = (init?.method || (typeof input !== 'string' && input?.method) || 'GET')
+    const quiet = quietDepth > 0
     try {
       const res = await original(input, init)
-      if (!res.ok) report({ path, method, status: res.status })
+      if (!res.ok && !quiet) report({ path, method, status: res.status })
       return res
     } catch (e) {
       // Navigating away cancels in-flight requests. That is not a failure,
       // and saying so on every page change would be constant noise.
-      if (e?.name !== 'AbortError') report({ path, method, status: 0 })
+      if (e?.name !== 'AbortError' && !quiet) report({ path, method, status: 0 })
       throw e
     }
   }

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { RootLayout } from './components/RootLayout'
 import { ToastProvider } from './components/Toast'
 import { ApiErrorToasts } from './components/ApiErrorToasts'
+import { PendingEditToasts } from './components/PendingEditToasts'
 import { MeProvider } from './contexts/MeContext'
 import { AdminOnly } from './components/AdminOnly'
 import { Can, NotOpen } from './components/Can'
@@ -108,6 +109,7 @@ export default function App() {
       <MeProvider>
         <ToastProvider>
           <ApiErrorToasts />
+          <PendingEditToasts />
           <Routes>
             <Route element={<RootLayout />}>
               {/* The napkin POCs for the home-page vision. Full-bleed pages that bring
