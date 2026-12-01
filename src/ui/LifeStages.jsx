@@ -4,6 +4,7 @@ import { MediaDetail } from './MediaDetail'
 import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from './tokens'
 import { useAutoPan } from './useAutoPan'
+import { useMediaActions } from '../lib/useMediaActions'
 
 /**
  * Reeling in the years — one photograph for each year of a person's life
@@ -33,6 +34,7 @@ export function LifeStages({ personId }) {
   const [buckets, setBuckets] = useState(null)
   const [openAt, setOpenAt] = useState(null) // index of the frame in the lightbox
   const scroller = useRef(null)
+  const openPath = openAt != null ? buckets?.[openAt]?.path : null
 
   const load = useCallback(() => {
     fetch(`/api/people/${personId}/life-stages`)
@@ -42,6 +44,19 @@ export function LifeStages({ personId }) {
   }, [personId])
 
   useEffect(() => { load() }, [load])
+
+  // The lightbox's edits: the ones that live in the graph (date, place,
+  // caption, who is in it). Without these it offered the date editor and
+  // threw the answer away. Closing reloads the strip, since a new date can
+  // move a photograph to another year, or out of the strip altogether.
+  const close = useCallback(() => { setOpenAt(null); load() }, [load])
+  const actions = useMediaActions({
+    openPath,
+    close,
+    onVersion: useCallback(() => {}, []),
+    onRemoved: close,
+    advance: useCallback(() => false, []),
+  })
   useAutoPan(scroller, !!buckets?.length)
 
   const update = (i, patch) =>
@@ -133,7 +148,15 @@ export function LifeStages({ personId }) {
       {openAt != null && buckets[openAt] && (
         <MediaDetail
           item={asItem(buckets[openAt])}
-          onClose={() => setOpenAt(null)}
+          onClose={close}
+          onRedate={actions.redate}
+          onRelocate={actions.relocate}
+          onDescribe={actions.describe}
+          onAssignFace={actions.assignFace}
+          onCreatePerson={actions.createPerson}
+          onDismissFace={actions.dismissFace}
+          onUnassignFace={actions.unassignFace}
+          onRejectGuess={actions.rejectGuess}
           hasPrev={openAt > 0}
           hasNext={openAt < buckets.length - 1}
           onPrev={() => setOpenAt(openAt - 1)}
