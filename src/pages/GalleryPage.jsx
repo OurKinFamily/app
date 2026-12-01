@@ -40,6 +40,7 @@ const PARAMS = ''
 
 /**
  * @param title    what the heading says.
+ * @param hero     a header to show instead of the plain title (Favorites).
  * @param params   the query string every fetch carries — the identity of the
  *                 view. Favourites is this page with one more filter.
  * @param emptyMessage  shown when the filter matches nothing, which the whole
@@ -47,6 +48,7 @@ const PARAMS = ''
  */
 export function GalleryPage({
   title = 'Gallery',
+  hero = null,
   params = PARAMS,
   emptyMessage,
   // Where this view lives, so the open photograph can have an address.
@@ -195,8 +197,9 @@ export function GalleryPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0 8px' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>
+      {hero}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: hero ? '0 0 8px' : '4px 0 8px' }}>
+        {!hero && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
         <div style={{ flex: 1 }} />
         {!selectionMode && selected.size === 0 && (
           <>

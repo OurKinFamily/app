@@ -21,6 +21,9 @@ import { C } from './tokens'
 
 const OPEN_DELAY_MS = 450
 
+// Below the app header and the page's title row (and its Select button).
+const STICK_AT = 112
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -28,6 +31,11 @@ export function DateScrubber({ buckets, current, onJump }) {
   const [openYear, setOpenYear] = useState(null)
   const [over, setOver] = useState(false)
   const timer = useRef(null)
+  const navRef = useRef(null)
+  // Never above the top of the gallery it belongs to: on a page with a hero
+  // (album, favorites) the rail used to start over the hero. It follows the
+  // grid's top down there, then sticks at STICK_AT once that scrolls past.
+  const [top, setTop] = useState(STICK_AT)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -44,7 +52,25 @@ export function DateScrubber({ buckets, current, onJump }) {
     return [...byYear.values()]
   }, [buckets])
 
-  if (!years.length) return null
+  const shown = years.length > 0
+  useEffect(() => {
+    const grid = navRef.current?.parentElement
+    if (!grid) return
+    const place = () => setTop(Math.max(STICK_AT, Math.round(grid.getBoundingClientRect().top)))
+    place()
+    window.addEventListener('scroll', place, { passive: true })
+    window.addEventListener('resize', place)
+    // The hero's photographs load and the page above the grid changes height.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    ro?.observe(document.body)
+    return () => {
+      window.removeEventListener('scroll', place)
+      window.removeEventListener('resize', place)
+      ro?.disconnect()
+    }
+  }, [shown])
+
+  if (!shown) return null
 
   const currentYear = current?.slice(0, 4)
 
@@ -58,6 +84,7 @@ export function DateScrubber({ buckets, current, onJump }) {
 
   return (
     <nav
+      ref={navRef}
       aria-label="Jump to a date"
       onMouseEnter={() => setOver(true)}
       onMouseLeave={() => {
@@ -66,11 +93,9 @@ export function DateScrubber({ buckets, current, onJump }) {
         setOver(false)
       }}
       style={{
-        // Starts below the page title row and its Select button, which the
-        // rail used to run into.
-        position: 'fixed', top: 112, right: 8, zIndex: 15,
+        position: 'fixed', top, right: 8, zIndex: 15,
         display: 'flex', flexDirection: 'column', alignItems: 'flex-end',
-        gap: 1, maxHeight: 'calc(100vh - 145px)', overflowY: 'auto',
+        gap: 1, maxHeight: `calc(100vh - ${top + 33}px)`, overflowY: 'auto',
         // No scrollbar of its own: the rail is the navigation.
         scrollbarWidth: 'none',
         padding: '8px 6px',

@@ -4,6 +4,7 @@ import { FamilyOutline, PillRow } from '../ui/FamilyOutline'
 import { useFamilyOutline } from '../lib/useFamilyOutline'
 import { LoadingDots } from '../ui/LoadingDots'
 import { AddRelativeModal } from '../components/AddRelativeModal'
+import { AddFamilyMember } from '../ui/family/AddFamilyMember'
 import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from '../ui/tokens'
 
@@ -23,6 +24,8 @@ export function PersonAncestry() {
   const { person, relatives, reloadRelatives } = useOutletContext()
   const may = usePersonPermissions()
   const [adding, setAdding] = useState(null)
+  // The guided Add family member dialog (2026-11-30).
+  const [addingMember, setAddingMember] = useState(false)
   const outline = useFamilyOutline(person, relatives)
   // The × and + sit right beside each name, one slip from removing somebody's
   // parent. So they appear only after Edit (Stephen, 2026-11-29).
@@ -44,7 +47,13 @@ export function PersonAncestry() {
   return (
     <div>
       {may.relationships && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginBottom: 8 }}>
+          <button type="button" onClick={() => setAddingMember(true)} style={{
+            height: 30, padding: '0 14px', borderRadius: 15, cursor: 'pointer', font: 'inherit',
+            fontSize: 12.5, fontWeight: 500, border: 0, background: C.activeText, color: '#fff',
+          }}>
+            Add family member
+          </button>
           <button type="button" aria-pressed={editMode} onClick={() => setEditMode(v => !v)} style={{
             height: 30, padding: '0 14px', borderRadius: 15, cursor: 'pointer', font: 'inherit',
             fontSize: 12.5, fontWeight: 500,
@@ -148,6 +157,16 @@ export function PersonAncestry() {
             />
           </section>
         </div>
+      )}
+
+      {addingMember && (
+        <AddFamilyMember
+          person={person}
+          relatives={relatives}
+          canCreate={may.add}
+          onClose={() => setAddingMember(false)}
+          onSaved={() => { setAddingMember(false); reloadRelatives() }}
+        />
       )}
 
       {adding && (

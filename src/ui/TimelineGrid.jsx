@@ -195,11 +195,15 @@ export function TimelineGrid({
 
   /** Start again from a chosen month — the newest one on the page, with
    *  everything older still reachable below and everything newer above. */
-  const jumpTo = useCallback(async bucket => {
+  //
+  // `first` is the page opening on its newest month: nothing to scroll to,
+  // and scrolling there anyway carried the reader past whatever sits above
+  // the grid (the Favorites and album heroes) before they'd seen it.
+  const jumpTo = useCallback(async (bucket, { first = false } = {}) => {
     loadingRef.current = true
     setBusy(true)
     setLoaded([])
-    window.scrollTo(0, 0)
+    if (!first) window.scrollTo(0, 0)
     try {
       const target = buckets.find(x => x.bucket === bucket)
       if (!target) return
@@ -217,6 +221,7 @@ export function TimelineGrid({
     // and push the target down — you click November and end up looking at
     // December. Prepending holds the reader's position by construction, which
     // is exactly what is wanted here.
+    if (first) return
     focusBucket.current = bucket
     prefillNewer.current = true
   }, [buckets, params])
@@ -228,7 +233,7 @@ export function TimelineGrid({
   useEffect(() => {
     if (started.current || !buckets?.length) return
     started.current = true
-    jumpTo(buckets[0].bucket)
+    jumpTo(buckets[0].bucket, { first: true })
   }, [buckets, jumpTo])
 
   // Sentinels. Observers rather than scroll handlers: they fire when an end is
