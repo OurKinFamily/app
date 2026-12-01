@@ -2,7 +2,7 @@ import { useCan } from '../contexts/MeContext'
 import { useState } from 'react'
 import { DownloadMenu } from './DownloadMenu'
 import { useDownloadKinds } from '../lib/useDownloadKinds'
-import { Album, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X, Eye, EyeOff } from 'lucide-react'
+import { BookPlus, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X, Eye, EyeOff } from 'lucide-react'
 import { Action } from './DetailControls'
 import { ConfirmPopover } from './ConfirmPopover'
 
@@ -45,7 +45,7 @@ export function DetailToolbar({
           )}
           {onAddToAlbum && canAddToAlbums && (
             <Action label="Add to album" onClick={() => onAddToAlbum(item)}>
-              <Album size={17} />
+              <BookPlus size={17} />
             </Action>
           )}
           {onRotate && (

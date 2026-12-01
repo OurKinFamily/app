@@ -85,6 +85,10 @@ export function MediaGrid({
   favourites,
   onToggleFavourite,
   onOpen,
+  // An album page: which tile is the cover, and how to make another one it.
+  coverPath,
+  onSetCover,
+  onRemove,
   // path -> cache token, for files edited since the page loaded. Nearly always
   // empty; a lookup miss is the normal case.
   versions,
@@ -212,6 +216,9 @@ export function MediaGrid({
             onToggleSelect={handleToggleSelect}
             onToggleFavourite={onToggleFavourite ? handleFavourite : undefined}
             onLongPress={onRequestSelectionMode}
+            isCover={!!coverPath && coverPath === item.path}
+            onSetCover={onSetCover}
+            onRemove={onRemove}
           />
         ))}
       </div>

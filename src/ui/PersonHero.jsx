@@ -3,7 +3,9 @@ import { Pencil } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Avatar } from './Avatar'
 import { lifespan } from '../lib/lifespan'
-import { mediaUrl, thumbUrl } from '../lib/media'
+import { mediaUrl } from '../lib/media'
+import { HeroMosaic } from './HeroMosaic'
+import { heroContent, heroShell, heroTitle } from './heroStyles'
 import { displayName, otherName } from '../lib/people'
 import { useRelationship } from '../lib/useRelationship'
 import { usePersonStats } from '../lib/usePersonStats'
@@ -18,28 +20,17 @@ import { usePersonStats } from '../lib/usePersonStats'
  * needs no curation, it is different on every person, and it degrades
  * gracefully: fewer photographs, fewer tiles.
  *
- * The mosaic is blurred and dimmed into texture so the name stays legible over
- * it, with a horizontal gradient that is darkest at the centre and clears at
- * both edges — the outer faces stay bright, the words sit on a dark core.
+ * The mosaic itself (blur, gradient, tiling) is HeroMosaic, shared with the
+ * album page.
  *
  * There is no "change cover" control any more; there is nothing to choose.
  * The portrait is still chosen by hand, so the pencil lives on the avatar.
  */
 
-// Tuned against real photographs rather than picked from a palette.
-const BLUR = '2.2px'
-const BASE_DIM = 0.62      // flat wash over the whole mosaic
-const CENTRE_DIM = 0.68    // extra darkness behind the words
-const BRIGHTNESS = 0.88
-const SATURATION = 0.85
-
-const TILES = 15           // 5 x 3
-
 export function PersonHero({ person, photos, isAdmin, onPickAvatar }) {
   const [overAvatar, setOverAvatar] = useState(false)
   const relationship = useRelationship(person.id)
   const stats = usePersonStats(person.id)
-  const tiles = spread(photos, TILES)
   const years = lifespan(person)
 
   const facts = [
@@ -57,51 +48,10 @@ export function PersonHero({ person, photos, isAdmin, onPickAvatar }) {
   ].filter(Boolean) : []
 
   return (
-    <header style={{
-      position: 'relative', borderRadius: '14px 14px 0 0', overflow: 'hidden',
-      marginBottom: 18, background: '#0b0d10', minHeight: 300,
-    }}>
-      {tiles.length > 0 && (
-        <div aria-hidden style={{
-          position: 'absolute', inset: 0, display: 'grid', gap: 2,
-          gridTemplateColumns: `repeat(${columnsFor(tiles.length)}, 1fr)`,
-          gridAutoRows: '1fr',
-        }}>
-          {tiles.map(path => (
-            <img
-              key={path}
-              src={thumbUrl(path)}
-              alt=""
-              loading="lazy"
-              style={{
-                width: '100%', height: '100%', objectFit: 'cover', display: 'block',
-                filter: `saturate(${SATURATION}) brightness(${BRIGHTNESS})`,
-              }}
-            />
-          ))}
-        </div>
-      )}
+    <header style={heroShell}>
+      <HeroMosaic paths={photos} />
 
-      {/* Darkest behind the words, clear at the edges. */}
-      <div aria-hidden style={{
-        position: 'absolute', inset: 0,
-        backdropFilter: `blur(${BLUR})`, WebkitBackdropFilter: `blur(${BLUR})`,
-        background: [
-          `linear-gradient(to right,
-             rgba(0,0,0,0) 0%,
-             rgba(0,0,0,${CENTRE_DIM * 0.45}) 18%,
-             rgba(0,0,0,${CENTRE_DIM}) 50%,
-             rgba(0,0,0,${CENTRE_DIM * 0.45}) 82%,
-             rgba(0,0,0,0) 100%)`,
-          `rgba(6,8,11,${BASE_DIM})`,
-        ].join(','),
-      }} />
-
-      <div style={{
-        position: 'relative', display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-        padding: '34px 24px 30px', color: '#fff', gap: 0,
-      }}>
+      <div style={heroContent}>
         <span
           style={{ position: 'relative', lineHeight: 0, marginBottom: 14 }}
           onMouseEnter={() => setOverAvatar(true)}
@@ -151,10 +101,7 @@ export function PersonHero({ person, photos, isAdmin, onPickAvatar }) {
           </div>
         )}
 
-        <h1 style={{
-          fontSize: 40, fontWeight: 600, margin: 0, lineHeight: 1,
-          letterSpacing: '-0.8px', textShadow: '0 2px 18px rgba(0,0,0,.45)',
-        }}>
+        <h1 style={heroTitle}>
           {displayName(person)}
         </h1>
         {/* The name they go by, when it isn't just their first name. */}
@@ -206,23 +153,4 @@ export function PersonHero({ person, photos, isAdmin, onPickAvatar }) {
       </div>
     </header>
   )
-}
-
-/**
- * An even spread across the list rather than the first N, so the mosaic covers
- * a life instead of whichever month the API happened to return first.
- */
-function spread(photos, want) {
-  const all = (photos || []).filter(Boolean)
-  if (all.length <= want) return all
-  const step = all.length / want
-  return Array.from({ length: want }, (_, i) => all[Math.floor(i * step)])
-}
-
-/** Keep the grid tidy for people with only a handful of photographs. */
-function columnsFor(n) {
-  if (n >= 15) return 5
-  if (n >= 8) return 4
-  if (n >= 3) return 3
-  return n || 1
 }

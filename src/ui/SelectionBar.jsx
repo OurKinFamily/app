@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Album, Calendar, Download, Heart, HeartOff, MapPin, Trash2, X } from 'lucide-react'
+import { BookPlus, CalendarDays, Download, MapPin, Trash2, X } from 'lucide-react'
 import { DateEditor } from './DateEditor'
 import { LocationEditor } from './LocationEditor'
 import { DownloadMenu } from './DownloadMenu'
@@ -16,9 +16,11 @@ import { C } from './tokens'
  * person — because "select some things, then act on them" should not mean
  * something different depending on which page you are standing on.
  *
- * Deleting asks first. The others do not: favouriting forty photographs is
- * undone by unfavouriting them, and a redate can be redated. Only the trash
+ * Deleting asks first. The others do not: a redate can be redated.
+ * (Favourite / unfavourite used to be here too; Stephen found them not worth
+ * the room — favouriting is a one-photograph act, done on the tile.) Only the trash
  * needs a moment's thought, and it says how many.
+
  */
 export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact, besideScrubber }) {
   const [dating, setDating] = useState(false)
@@ -26,7 +28,7 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
   const [pickingKind, setPickingKind] = useState(false)
   const kinds = useDownloadKinds()
   const [confirming, setConfirming] = useState(false)
-  const { busy, favourite, unfavourite, redate, relocate, remove, download } = useBulkActions({
+  const { busy, redate, relocate, remove, download } = useBulkActions({
     paths,
     onDone: ({ name }) => {
       setDating(false)
@@ -88,9 +90,6 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
             </span>
           )}
 
-          <Act icon={Heart} label="Favourite" onClick={favourite} disabled={!!busy} />
-          <Act icon={HeartOff} label="Remove favourite" onClick={unfavourite} disabled={!!busy} />
-
           {kinds.length > 0 && <span style={{ position: 'relative' }}>
             <Act icon={Download} label={kinds.length === 1 ? kinds[0].label : 'Download'} disabled={!!busy}
                  onClick={() => (kinds.length === 1 ? download(kinds[0].kind) : setPickingKind(v => !v))} />
@@ -98,11 +97,11 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
           </span>}
 
           {onAddToAlbum && canAddToAlbums && (
-            <Act icon={Album} label="Add to album" onClick={() => onAddToAlbum(paths)} disabled={!!busy} />
+            <Act icon={BookPlus} label="Add to album" onClick={() => onAddToAlbum(paths)} disabled={!!busy} />
           )}
 
           {canDate && <span style={{ position: 'relative' }}>
-            <Act icon={Calendar} label="Set the date" onClick={() => setDating(v => !v)} disabled={!!busy} />
+            <Act icon={CalendarDays} label="Set the date" onClick={() => setDating(v => !v)} disabled={!!busy} />
             {dating && (
               <div style={popover}>
                 <p style={{ fontSize: 12, color: C.muted, margin: '0 0 8px' }}>
@@ -130,6 +129,7 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
             )}
           </span>}
 
+
           {canDelete && <span style={{ position: 'relative' }}>
             <Act icon={Trash2} label="Move to trash" onClick={() => setConfirming(true)} disabled={!!busy} danger />
             {confirming && (
@@ -151,8 +151,6 @@ export function SelectionBar({ paths, onClear, onAddToAlbum, onChanged, compact,
 
 const LABELS = {
   download: 'Zipping',
-  favourite: 'Favouriting',
-  unfavourite: 'Removing',
   redate: 'Dating',
   relocate: 'Placing',
   delete: 'Deleting',

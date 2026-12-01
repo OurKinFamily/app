@@ -18,11 +18,14 @@ import { C } from './tokens'
  * being shouted. `Avatar` also draws initials when somebody has no portrait,
  * rather than leaving an empty grey box.
  */
-export function AlbumPeople({ people }) {
+export function AlbumPeople({ people, onDark = false, center = false }) {
   if (!people?.length) return null
   return (
     <div
-      style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}
+      style={{
+        display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10,
+        justifyContent: center ? 'center' : undefined,
+      }}
       aria-label="People in this album"
     >
       {people.map(p => (
@@ -35,8 +38,10 @@ export function AlbumPeople({ people }) {
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,
             padding: '2px 10px 2px 3px', borderRadius: 999,
-            border: `1px solid ${C.border}`, background: C.surface,
-            textDecoration: 'none', color: C.text, fontSize: 12.5,
+            // Over a HeroMosaic: frosted, white words.
+            border: onDark ? '1px solid rgba(255,255,255,.22)' : `1px solid ${C.border}`,
+            background: onDark ? 'rgba(255,255,255,.12)' : C.surface,
+            textDecoration: 'none', color: onDark ? '#fff' : C.text, fontSize: 12.5,
             lineHeight: 1.6, maxWidth: 190,
           }}
         >
