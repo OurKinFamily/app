@@ -108,16 +108,16 @@ export function AlbumPage() {
     if (next) setOpen(next, { replace: true })
   }, [items, index, setOpen])
 
-  async function removeSelected() {
-    // The endpoint takes one path at a time — adding is bulk, removing is not.
-    // Fired together rather than in sequence: forty round trips one after the
-    // other is a visible pause for something the reader thinks of as one act.
-    await Promise.all([...selected].map(path =>
-      fetch(`/api/albums/${id}/media?path=${encodeURIComponent(path)}`, {
-        method: 'DELETE',
-      })))
-    setSelected(new Set())
-    setSelectionMode(false)
+  // One photograph, from its tile. Off the page at once; the reload brings
+  // it back if the api refused.
+  async function removeOne(path) {
+    setAlbum(a => ({
+      ...a,
+      items: (a.items || []).filter(i => i.path !== path),
+      total: Math.max(0, (a.total ?? 0) - 1),
+    }))
+    await fetch(`/api/albums/${id}/media?path=${encodeURIComponent(path)}`, { method: 'DELETE' })
+      .catch(() => {})
     load()
   }
 
@@ -166,12 +166,9 @@ export function AlbumPage() {
       {/* Each control its own permission, honouring "albums they made". */}
       <AlbumHeader
         album={album}
-        selectedCount={selected.size}
+        selecting={selected.size > 0}
         onEdit={may.edit || may.share ? () => setEditing(true) : undefined}
         onDelete={may.remove ? removeAlbum : undefined}
-        onRemoveSelected={may.addPhotos ? removeSelected : undefined}
-        onClearSelection={() => { setSelected(new Set()); setSelectionMode(false) }}
-        onSetCover={may.edit && selected.size === 1 ? () => setCover([...selected][0]) : null}
         onSetKind={may.edit ? setKind : undefined}
       />
 
@@ -202,6 +199,9 @@ export function AlbumPage() {
             favourites={favorites}
             onToggleFavourite={toggleFavorite}
             onOpen={setOpen}
+            coverPath={album.cover_path}
+            onSetCover={may.edit ? setCover : undefined}
+            onRemove={may.addPhotos ? removeOne : undefined}
             versions={versions}
             showUndatedSection={false}
           />

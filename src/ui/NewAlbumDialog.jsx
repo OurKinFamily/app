@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { C } from './tokens'
 import { VISIBILITIES, visibilityOf } from '../lib/albumVisibility'
+import { AlbumKindPicker } from './AlbumKindPicker'
 
 /**
  * Making or renaming an album.
@@ -26,6 +27,8 @@ export function NewAlbumDialog({ album, onClose, onCreated, canRename = true, ca
   const [description, setDescription] = useState(album?.description || '')
   // New albums start private — a draft until its maker shares it.
   const [visibility, setVisibility] = useState(album ? visibilityOf(album) : 'private')
+  // Only when making one: an existing album's type is changed from its page.
+  const [kind, setKind] = useState('manual')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const firstField = useRef(null)
@@ -53,6 +56,7 @@ export function NewAlbumDialog({ album, onClose, onCreated, canRename = true, ca
         body: JSON.stringify({
           ...(canRename || !editing ? { name: name.trim(), description: description.trim() || null } : {}),
           ...(canShare || !editing ? { visibility } : {}),
+          ...(editing ? {} : { kind }),
         }),
       })
       if (!res.ok) throw new Error(`${res.status}`)
@@ -118,6 +122,13 @@ export function NewAlbumDialog({ album, onClose, onCreated, canRename = true, ca
             style={{ ...field, marginTop: 4 }}
           />
         </label>
+
+        {!editing && (
+          <div style={{ fontSize: 12, color: C.muted, display: 'flex', alignItems: 'center', gap: 10 }}>
+            Type
+            <AlbumKindPicker kind={kind} onChange={setKind} />
+          </div>
+        )}
 
         {(canShare || !editing) && (
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>

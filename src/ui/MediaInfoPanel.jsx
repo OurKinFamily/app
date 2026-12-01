@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  X, Calendar, MapPin, Palette, HardDrive,
+  X, CalendarDays, MapPin, Palette, HardDrive,
   Users, Box, Sparkles, Image as ImageIcon,
 } from 'lucide-react'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
@@ -151,7 +151,7 @@ export function InfoPanel({
       <SectionLabel>Details</SectionLabel>
 
       <Row
-        icon={Calendar}
+        icon={CalendarDays}
         primary={when && <>
           {when.toLocaleDateString(undefined, {
             weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',

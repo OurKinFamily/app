@@ -1,5 +1,5 @@
 import {
-  Activity, Album, BookOpen, ClipboardList, EyeOff, Images, LayoutDashboard, MapPin,
+  Activity, BookOpen, ClipboardList, LibraryBig, EyeOff, Images, LayoutDashboard, MapPin,
   Notebook, Palette, Play, ShieldCheck, Sparkles, Star, Trees, UserCheck, UserCog, UserPlus, Users,
   Users2, Wand2, Trash2,
 } from 'lucide-react'
@@ -17,7 +17,7 @@ export const NAV = [
   {
     items: [
       { to: '/', label: 'Gallery', icon: Images, end: true, needs: 'gallery' },
-      { to: '/albums', label: 'Albums', icon: Album },
+      { to: '/albums', label: 'Albums', icon: LibraryBig },
       { to: '/favorites', label: 'Favorites', icon: Star },
     ],
   },

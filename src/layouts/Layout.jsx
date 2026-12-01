@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavOpen } from './useNavOpen'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut, Menu, Search, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
@@ -96,9 +97,7 @@ export function Layout() {
   // of them. Below it the rail is a drawer: 216px out of a phone's width left
   // the gallery a column so narrow that a date heading wrapped onto four lines.
   const wide = useIsWide()
-  const [navOpen, setNavOpen] = useState(
-    () => typeof window === 'undefined' || window.innerWidth >= 900,
-  )
+  const [navOpen, setNavOpen] = useNavOpen(pathname)
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg, color: C.text,

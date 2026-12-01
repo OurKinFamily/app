@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { CircleMinus, Image } from 'lucide-react'
 import { MediaTile } from './MediaTile'
 import { mediaTileProps, formatDuration } from './mediaTileProps'
 
@@ -18,7 +19,9 @@ function GridTileBase({
   item, width, height, priority, version,
   selected, favourited, selectionMode,
   onOpen, onToggleSelect, onToggleFavourite, onLongPress,
+  isCover, onSetCover, onRemove,
 }) {
+  const duration = item.is_video && formatDuration(item.duration)
   return (
     <div
       data-media-path={item.path}
@@ -55,19 +58,47 @@ function GridTileBase({
               </MediaTile.OnHover>)}
         </MediaTile.Top>
 
-        {item.is_video && formatDuration(item.duration) && (
-          <MediaTile.Bottom justify="flex-end">
-            <span style={{
-              color: '#fff', fontSize: 12, fontWeight: 500,
-              textShadow: '0 1px 2px rgba(0,0,0,.6)',
-            }}>
-              {formatDuration(item.duration)}
+        {/* On an album page: the cover says so, and any tile offers to become
+            it or to leave the album — each only when its handler is passed,
+            i.e. allowed. */}
+        {(duration || isCover || onSetCover || onRemove) && (
+          <MediaTile.Bottom justify="space-between">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              {isCover && <span style={coverBadge}><Image size={12} /> Cover</span>}
+              {(onRemove || (onSetCover && !isCover)) && (
+                <MediaTile.OnHover>
+                  {onSetCover && !isCover && (
+                    <MediaTile.Control label="Use as album cover" onClick={() => onSetCover(item.path)}>
+                      <Image size={16} />
+                    </MediaTile.Control>
+                  )}
+                  {onRemove && (
+                    <MediaTile.Control label="Remove from album" onClick={() => onRemove(item.path)}>
+                      <CircleMinus size={16} />
+                    </MediaTile.Control>
+                  )}
+                </MediaTile.OnHover>
+              )}
             </span>
+            {duration && (
+              <span style={{
+                color: '#fff', fontSize: 12, fontWeight: 500,
+                textShadow: '0 1px 2px rgba(0,0,0,.6)',
+              }}>
+                {duration}
+              </span>
+            )}
           </MediaTile.Bottom>
         )}
       </MediaTile>
     </div>
   )
+}
+
+const coverBadge = {
+  display: 'inline-flex', alignItems: 'center', gap: 4,
+  padding: '2px 8px', borderRadius: 999, fontSize: 11.5, fontWeight: 500,
+  color: '#fff', background: 'rgba(0,0,0,.55)',
 }
 
 export const GridTile = memo(GridTileBase)

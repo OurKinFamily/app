@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Album, Check, Lock, Plus } from 'lucide-react'
 import { NewAlbumDialog } from './NewAlbumDialog'
 import { LoadingDots } from './LoadingDots'
@@ -17,6 +18,9 @@ import { visibilityOf } from '../lib/albumVisibility'
  * ordinary — a holiday and a person — and a dialog that shuts after the first
  * makes you reopen it to say the obvious second thing. It shows a tick
  * instead, and closing is the reader's decision.
+ *
+ * Except a new album: nobody makes one from here and means not to use it, so
+ * the photos go straight in and the reader is taken to it.
  */
 export function AlbumPicker({ paths, onClose }) {
   const [albums, setAlbums] = useState(null)
@@ -25,6 +29,7 @@ export function AlbumPicker({ paths, onClose }) {
   const [creating, setCreating] = useState(false)
   const may = useAlbumPermissions(null)
   const [error, setError] = useState(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     fetch('/api/albums/')
@@ -166,15 +171,27 @@ export function AlbumPicker({ paths, onClose }) {
       {creating && (
         <NewAlbumDialog
           onClose={() => setCreating(false)}
-          onCreated={async id => {
-            // Straight into the album that was just made for them: nobody
-            // creates an album from here and then means not to use it.
+          onCreated={async (id, { name }) => {
             setCreating(false)
-            const res = await fetch('/api/albums/')
-            const rows = res.ok ? await res.json() : []
-            setAlbums(Array.isArray(rows) ? rows : [])
-            const fresh = rows.find?.(a => a.id === id)
-            if (fresh) addTo(fresh)
+            setError(null)
+            try {
+              const res = await fetch(`/api/albums/${id}/media`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ paths }),
+              })
+              if (!res.ok) throw new Error(`${res.status}`)
+            } catch {
+              // The album exists; say the photos didn't make it, and list it so
+              // a second try is one click.
+              setError(`Made ${name}, but could not add the photos to it.`)
+              fetch('/api/albums/').then(r => (r.ok ? r.json() : [])).then(rows => {
+                if (Array.isArray(rows)) setAlbums(rows)
+              }).catch(() => {})
+              return
+            }
+            onClose?.()
+            navigate(`/albums/${id}`)
           }}
         />
       )}

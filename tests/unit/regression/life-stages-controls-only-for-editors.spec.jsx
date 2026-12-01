@@ -30,13 +30,18 @@ describe('reeling in the years', () => {
     expect(screen.queryByLabelText(/Show the next/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/Unlock|Lock this/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Cycle through/)).not.toBeInTheDocument()
-    // …and no empty darkening laid over the photo on hover.
-    expect(img.parentElement.children).toHaveLength(1)
+    // …and no empty darkening laid over the photo on hover: only the photo
+    // and the button that opens it larger, which everybody gets.
+    expect(img.parentElement.children).toHaveLength(2)
+    expect(screen.getByLabelText('View Baby larger')).toBeInTheDocument()
   })
 
-  it('gives someone who may choose the lock badge and both controls', async () => {
+  it('gives someone who may choose both controls, on hover only', async () => {
     setup({ lifeStages: true })
-    expect(await screen.findByTitle('Locked to this photograph')).toBeInTheDocument()
+    await screen.findByAltText('Baby')
+    // Stephen, 2026-11-30: no lock badge at rest — the lock shows on hover.
+    expect(screen.queryByLabelText('Unlock this stage')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Locked to this photograph')).not.toBeInTheDocument()
     expect(screen.getByText(/Cycle through/)).toBeInTheDocument()
     fireEvent.mouseEnter(screen.getByAltText('Baby').closest('figure'))
     expect(screen.getByLabelText(/Show the next/)).toBeInTheDocument()

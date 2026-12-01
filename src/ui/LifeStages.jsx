@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Lock, RefreshCw, Unlock } from 'lucide-react'
+import { Lock, RefreshCw, Unlock, ZoomIn } from 'lucide-react'
+import { MediaDetail } from './MediaDetail'
 import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from './tokens'
+import { useAutoPan } from './useAutoPan'
 
 /**
- * Reeling in the years — one photograph per stage of a person's life.
+ * Reeling in the years — one photograph for each year of a person's life
+ * that the archive has a photograph from (the api skips the empty years).
+ * The row drifts slowly back and forth on its own (useAutoPan) and stops
+ * whenever the reader reaches for it.
  *
  * v1 drew this as a strip of 35mm film: dark celluloid, sprocket holes, white
  * leader at each end. A lovely thing on a dark page and wrong on a light one —
@@ -26,6 +31,7 @@ export function LifeStages({ personId }) {
   // Pinning a stage's photo: CAN_EDIT_LIFE_STAGES (owner-only for now).
   const may = usePersonPermissions()
   const [buckets, setBuckets] = useState(null)
+  const [openAt, setOpenAt] = useState(null) // index of the frame in the lightbox
   const scroller = useRef(null)
 
   const load = useCallback(() => {
@@ -36,6 +42,7 @@ export function LifeStages({ personId }) {
   }, [personId])
 
   useEffect(() => { load() }, [load])
+  useAutoPan(scroller, !!buckets?.length)
 
   const update = (i, patch) =>
     setBuckets(prev => prev.map((b, n) => (n === i ? { ...b, ...patch } : b)))
@@ -95,7 +102,7 @@ export function LifeStages({ personId }) {
         Reeling in the years
       </h2>
       <p style={{ fontSize: 12, color: C.muted, margin: '0 0 10px' }}>
-        One photograph from each stage.
+        One photograph from each year.
         {may.lifeStages && ' Cycle through the others, or lock one so it stops changing.'}
       </p>
 
@@ -116,14 +123,36 @@ export function LifeStages({ personId }) {
             onCycle={may.lifeStages && b.count > 1 ? () => cycle(i) : null}
             onLock={may.lifeStages ? () => lock(i) : null}
             onUnlock={may.lifeStages ? () => unlock(i) : null}
+            onView={() => setOpenAt(i)}
           />
         ))}
       </div>
+
+      {/* Its own lightbox, stepping through the strip: these photographs are
+          picked from across a life, so most aren't in the grid below. */}
+      {openAt != null && buckets[openAt] && (
+        <MediaDetail
+          item={asItem(buckets[openAt])}
+          onClose={() => setOpenAt(null)}
+          hasPrev={openAt > 0}
+          hasNext={openAt < buckets.length - 1}
+          onPrev={() => setOpenAt(openAt - 1)}
+          onNext={() => setOpenAt(openAt + 1)}
+        />
+      )}
     </section>
   )
 }
 
-function Frame({ bucket: b, onCycle, onLock, onUnlock }) {
+/** What the lightbox needs, from a frame. */
+function asItem(b) {
+  return {
+    path: b.path, url: b.url, thumbnail_url: b.thumb_url,
+    is_video: b.is_video, filename: b.path.split('/').pop(),
+  }
+}
+
+function Frame({ bucket: b, onCycle, onLock, onUnlock, onView }) {
   const [lit, setLit] = useState(false)
   const held = b.locked && !b.dirty
 
@@ -146,12 +175,20 @@ function Frame({ bucket: b, onCycle, onLock, onUnlock }) {
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
 
-        {/* Held photographs say so even at rest — otherwise the only way to
-            know a choice is fixed is to hover every one of them. */}
-        {held && !lit && onLock && (
-          <span style={{ ...chip, right: 4, top: 4 }} title="Locked to this photograph">
-            <Lock size={10} />
-          </span>
+        {/* Locks show only on hover (Stephen, 2026-11-30): at rest the strip
+            is just photographs. The lock button, green when held, says it. */}
+        {/* Open it large — for everybody, whoever may choose. */}
+        {lit && (
+          <button
+            type="button"
+            onClick={onView}
+            aria-label={`View ${b.age_text || 'this photograph'} larger`}
+            title="View larger"
+            style={{ ...action, position: 'absolute', zIndex: 1, width: 34, height: 34,
+                     left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
+          >
+            <ZoomIn size={17} />
+          </button>
         )}
 
         {/* The darkening is a backdrop for the controls; with none, nothing. */}
@@ -196,12 +233,6 @@ function Frame({ bucket: b, onCycle, onLock, onUnlock }) {
       </figcaption>
     </figure>
   )
-}
-
-const chip = {
-  position: 'absolute', display: 'grid', placeItems: 'center',
-  width: 18, height: 18, borderRadius: '50%',
-  background: 'rgba(0,0,0,.55)', color: '#81c995',
 }
 
 const action = {
