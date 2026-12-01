@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useParams } from 'react-router-dom'
 import { GalleryPage } from './GalleryPage'
+import { FavoritesHero } from '../ui/FavoritesHero'
 import { Avatar } from '../ui/Avatar'
 import { mediaUrl } from '../lib/media'
 import { C } from '../ui/tokens'
@@ -23,6 +24,7 @@ import { C } from '../ui/tokens'
  * "Favorited by others" (issue #138): chips for everyone whose favorites you
  * may browse (CAN_VIEW_OTHERS_FAVORITES, people in your scope) — each at its
  * own address, /favorites/by/<person>, so opening a photo keeps the view.
+ * They sit just under the hero (ui/FavoritesHero).
  */
 export function FavoritesPage() {
   const { personId } = useParams()
@@ -37,9 +39,11 @@ export function FavoritesPage() {
     return () => { live = false }
   }, [])
 
-  const whose = personId && others.find(o => o.id === personId)
-  return (
-    <div>
+  const whose = (personId && others.find(o => o.id === personId)) || null
+  // The chips sit under the hero, not in it (Stephen, 2026-11-30).
+  const hero = (
+    <>
+      <FavoritesHero personId={personId || null} whose={whose} />
       {others.length > 0 && (
         <div role="group" aria-label="Whose favorites" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
           <Chip to="/favorites" end>Yours</Chip>
@@ -52,10 +56,15 @@ export function FavoritesPage() {
           ))}
         </div>
       )}
+    </>
+  )
+  return (
+    <div>
       {personId ? (
         <GalleryPage
           key={personId}
           title={whose ? `${whose.name}'s favorites` : 'Favorites'}
+          hero={hero}
           params={`favorites_of=${encodeURIComponent(personId)}&min_confidence=all`}
           basePath={`/favorites/by/${personId}`}
           showUndated={false}
@@ -64,6 +73,7 @@ export function FavoritesPage() {
       ) : (
         <GalleryPage
           title="Favorites"
+          hero={hero}
           params="favorites=true&min_confidence=all"
           basePath="/favorites"
           showUndated={false}

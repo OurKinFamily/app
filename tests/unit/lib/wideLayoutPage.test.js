@@ -7,6 +7,12 @@ describe('wideLayoutPage', () => {
     expect(wideLayoutPage('/photo/2024/01/a.jpg')).toBe('gallery')
   })
 
+  it('names favorites as one page, whoever\'s and with a photo open', () => {
+    expect(wideLayoutPage('/favorites')).toBe('favorites')
+    expect(wideLayoutPage('/favorites/by/42')).toBe('favorites')
+    expect(wideLayoutPage('/favorites/photo/2024/01/a.jpg')).toBe('favorites')
+  })
+
   it('names one album or one person, the same across their sub-pages', () => {
     expect(wideLayoutPage('/albums/abc')).toBe('albums/abc')
     expect(wideLayoutPage('/albums/abc/photo/2024/01/a.jpg')).toBe('albums/abc')
