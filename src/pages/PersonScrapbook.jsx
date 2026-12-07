@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, Lock, Search, Unlock } from 'lucide-react'
 import { CollectionCard } from '../ui/CollectionCard'
 import { ScrapbookItems } from '../ui/ScrapbookItems'
 import { LoadingDots } from '../ui/LoadingDots'
 import { MediaDetail } from '../ui/MediaDetail'
+import { useMediaActions } from '../lib/useMediaActions'
+import { useFavorites } from '../lib/useFavorites'
+import { AlbumPicker } from '../ui/AlbumPicker'
 import { collectionCount, matches, useScrapbook } from '../lib/useScrapbook'
 import { mediaUrl, mediumUrl } from '../lib/media'
 import { useIsAdmin } from '../contexts/MeContext'
@@ -175,21 +178,61 @@ function Card({ collection: c, canEdit, onOpen }) {
   )
 }
 
+const never = () => false
+
 function Viewer({ viewing, onClose, onStep }) {
-  if (!viewing) return null
-  const { items, index } = viewing
-  const item = items[index]
+  const item = viewing?.items?.[viewing.index]
+  const [albumFor, setAlbumFor] = useState(null)
+  // What an edit to the file (rotate, crop, tone, restore) changed, by path:
+  // the new version busts the cached image, so the lightbox shows the result.
+  const [patched, setPatched] = useState({})
+  const { favs: favorites, toggle: toggleFavorite } = useFavorites()
+
+  // The lightbox's edits. Without these it offered the face, date, place and
+  // caption editors and threw every answer away (same bug as LifeStages).
+  const actions = useMediaActions({
+    openPath: item?.path ?? null,
+    close: onClose,
+    onVersion: useCallback((path, patch) =>
+      setPatched(cur => ({ ...cur, [path]: patch })), []),
+    onRemoved: onClose,
+    advance: never,
+  })
+
   if (!item) return null
+  const { items, index } = viewing
 
   return (
-    <MediaDetail
-      item={{ ...item, url: item.url || mediaUrl(item.path) }}
-      onClose={onClose}
-      hasPrev={index > 0}
-      hasNext={index < items.length - 1}
-      onPrev={() => onStep({ items, index: index - 1 })}
-      onNext={() => onStep({ items, index: index + 1 })}
-    />
+    <>
+      <MediaDetail
+        item={{ ...item, url: item.url || mediaUrl(item.path), ...patched[item.path] }}
+        onClose={onClose}
+        favourited={favorites?.has(item.path)}
+        onToggleFavourite={toggleFavorite}
+        onRedate={actions.redate}
+        onRelocate={actions.relocate}
+        onDescribe={actions.describe}
+        onAssignFace={actions.assignFace}
+        onCreatePerson={actions.createPerson}
+        onDismissFace={actions.dismissFace}
+        onUnassignFace={actions.unassignFace}
+        onRejectGuess={actions.rejectGuess}
+        onRotate={actions.rotate}
+        onBackToOriginal={actions.backToOriginal}
+        onCrop={actions.crop}
+        onTone={actions.tone}
+        onRestorePreview={actions.restorePreview}
+        onRestoreDiscard={actions.restoreDiscard}
+        onRestoreApply={actions.restoreApply}
+        onDownload={actions.download}
+        onAddToAlbum={it => setAlbumFor([it.path])}
+        hasPrev={index > 0}
+        hasNext={index < items.length - 1}
+        onPrev={() => onStep({ items, index: index - 1 })}
+        onNext={() => onStep({ items, index: index + 1 })}
+      />
+      {albumFor && <AlbumPicker paths={albumFor} onClose={() => setAlbumFor(null)} />}
+    </>
   )
 }
 
