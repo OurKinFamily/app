@@ -21,6 +21,9 @@ export function usePersonPermissions() {
     biography: has('CAN_EDIT_BIOGRAPHIES'),
     portrait: has('CAN_SET_PORTRAIT'),
     lifeStages: has('CAN_EDIT_LIFE_STAGES'),
+    addLifeFacts: has('CAN_ADD_FACTS'),
+    editLifeFacts: has('CAN_EDIT_FACTS'),
+    deleteLifeFacts: has('CAN_DELETE_FACTS'),
     owner: me?.session ? !!me.session.is_owner : isAdmin,
   }
 }

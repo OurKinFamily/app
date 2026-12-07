@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom'
 import { Lock, Pencil, Unlock } from 'lucide-react'
 import { BiographyProse } from '../ui/BiographyProse'
 import { PersonFacts, PersonFactsForm } from '../ui/PersonFacts'
+import { LifeFacts } from '../ui/LifeFacts'
 import { hasFacts } from '../lib/personFacts'
 import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { C } from '../ui/tokens'
@@ -102,13 +103,26 @@ export function PersonBiography() {
     )
   }
 
+  // Details: the person's fields, then their life details (work, homes,
+  // service…). Each life detail saves on its own, so the person form's
+  // Save/Cancel only closes the mode; someone allowed life details but not
+  // the person fields gets a plain Done.
   if (editing) {
     return (
-      <PersonFactsForm
-        person={person}
-        onSaved={updated => { setPerson(updated); setEditing(false) }}
-        onCancel={() => setEditing(false)}
-      />
+      <div>
+        {may.facts
+          ? <PersonFactsForm
+              person={person}
+              onSaved={updated => { setPerson(updated); setEditing(false) }}
+              onCancel={() => setEditing(false)}
+            />
+          : <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+              <button type="button" onClick={() => setEditing(false)} style={pill}>Done</button>
+            </div>}
+        <div style={{ marginTop: 24 }}>
+          <LifeFacts personId={person.id} editable />
+        </div>
+      </div>
     )
   }
 
@@ -119,9 +133,10 @@ export function PersonBiography() {
   // alone: others never receive its text, so they mustn't be offered a pencil
   // that would write over what they can't see (the api refuses it too).
   const canWrite = may.biography && (!person.bio_private || may.owner)
+  const canDetails = may.facts || may.addLifeFacts || may.editLifeFacts || may.deleteLifeFacts
   return (
     <div style={{ position: 'relative' }}>
-      {(may.facts || canWrite || may.owner) && (
+      {(canDetails || canWrite || may.owner) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           {may.owner && person.bio_private && (
             <span style={{
@@ -133,10 +148,10 @@ export function PersonBiography() {
             </span>
           )}
           <div style={{ flex: 1 }} />
-          {may.facts && <button
+          {canDetails && <button
             type="button"
             onClick={() => setEditing(true)}
-            title="Dates, places, other names"
+            title="Dates, places, other names, work, homes…"
             style={labelled}
           >
             <Pencil size={13} /> Details
@@ -164,6 +179,7 @@ export function PersonBiography() {
       )}
 
       {hasFacts(person) && <PersonFacts person={person} />}
+      <LifeFacts personId={person.id} />
 
       {person.biography
         ? <BiographyProse markdown={person.biography} />

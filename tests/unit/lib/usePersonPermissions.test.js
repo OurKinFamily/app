@@ -12,7 +12,8 @@ describe('usePersonPermissions', () => {
     const may = mayWith({ isAdmin: false, me: { session: { is_owner: false }, entitlements: {
       CAN_EDIT_BIOGRAPHIES: 'all', CAN_EDIT_CONNECTIONS: 'all' } } })
     expect(may).toEqual({ add: false, facts: false, relationships: false, connections: true,
-      biography: true, portrait: false, lifeStages: false, owner: false })
+      biography: true, portrait: false, lifeStages: false,
+      addLifeFacts: false, editLifeFacts: false, deleteLifeFacts: false, owner: false })
   })
 
   it('knows the owner, who alone makes things private', () => {

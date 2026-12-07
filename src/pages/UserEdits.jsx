@@ -199,6 +199,9 @@ function Sentence({ c, count = 1, to }) {
       case 'connect': return <>Connected {who} with {other}</>
       case 'disconnect': return <>Removed {who}’s connection with {other}</>
       case 'biography': return <>Rewrote {who}’s biography</>
+      case 'fact_add': return <>Added “{c.after?.value}” to {who}’s life details</>
+      case 'fact_edit': return <>Edited “{c.after?.value}” in {who}’s life details</>
+      case 'fact_delete': return <>Removed “{c.after?.value}” from {who}’s life details</>
       case 'portrait': return <>Chose a new portrait for {who}</>
       case 'cover': return <>Chose a new cover photo for {who}</>
       case 'in_photo': return <>Marked {who} as in a photo</>
