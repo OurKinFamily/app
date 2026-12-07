@@ -23,11 +23,10 @@ export function LifeFacts({ personId, editable = false }) {
   const [editing, setEditing] = useState(null)   // a fact, or {} for a new one
   const [error, setError] = useState(null)
 
-  const load = () => getFacts(personId).then(setData).catch(() => setData({ facts: [], hidden: false }))
+  const load = () => getFacts(personId).then(setData).catch(() => setData({ facts: [] }))
   useEffect(() => { load() }, [personId])  // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return null
-  if (data.hidden) return null
   const canAdd = editable && may.addLifeFacts
   if (!data.facts.length && !canAdd) return null
 

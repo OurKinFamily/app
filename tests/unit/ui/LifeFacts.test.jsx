@@ -27,9 +27,9 @@ function api(body) {
   return fn
 }
 
-function setup({ facts = [SHOEMAKER, HOME], hidden = false, ents = {}, editable = false } = {}) {
+function setup({ facts = [SHOEMAKER, HOME], ents = {}, editable = false } = {}) {
   who.ents = ents
-  const fetchFn = api({ facts, hidden })
+  const fetchFn = api({ facts })
   const view = render(<LifeFacts personId="p1" editable={editable} />)
   return { fetchFn, ...view }
 }
@@ -74,12 +74,6 @@ describe('LifeFacts', () => {
   })
 
   describe('when there is nothing to show', () => {
-    it('renders nothing for a living person the viewer may not see', async () => {
-      const { container, fetchFn } = setup({ hidden: true })
-      await waitFor(() => expect(fetchFn).toHaveBeenCalled())
-      expect(container).toBeEmptyDOMElement()
-    })
-
     it('renders nothing when there are no facts and nothing to add', async () => {
       const { container, fetchFn } = setup({ facts: [], editable: true })
       await waitFor(() => expect(fetchFn).toHaveBeenCalled())
@@ -161,7 +155,7 @@ describe('LifeFacts', () => {
       who.ents = ALL
       vi.stubGlobal('fetch', vi.fn((url, init) => Promise.resolve(init?.method
         ? { ok: false, status: 403, json: () => Promise.resolve({ detail: 'Not allowed' }) }
-        : { ok: true, status: 200, json: () => Promise.resolve({ facts: [SHOEMAKER], hidden: false }) })))
+        : { ok: true, status: 200, json: () => Promise.resolve({ facts: [SHOEMAKER] }) })))
       render(<LifeFacts personId="p1" editable />)
       fireEvent.click(await screen.findByRole('button', { name: 'Edit Shoemaker' }))
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -173,7 +167,7 @@ describe('LifeFacts', () => {
       who.ents = ALL
       vi.stubGlobal('fetch', vi.fn((url, init) => Promise.resolve(init?.method
         ? { ok: false, status: 409, json: () => Promise.resolve({ detail: 'Changed since' }) }
-        : { ok: true, status: 200, json: () => Promise.resolve({ facts: [SHOEMAKER], hidden: false }) })))
+        : { ok: true, status: 200, json: () => Promise.resolve({ facts: [SHOEMAKER] }) })))
       render(<LifeFacts personId="p1" editable />)
       fireEvent.click(await screen.findByRole('button', { name: 'Edit Shoemaker' }))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))

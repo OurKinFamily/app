@@ -46,8 +46,8 @@ describe('groupFacts', () => {
 
 describe('calls', () => {
   it('reads a person’s facts', async () => {
-    vi.stubGlobal('fetch', respond(200, { facts: [], hidden: false }))
-    expect(await getFacts('p1')).toEqual({ facts: [], hidden: false })
+    vi.stubGlobal('fetch', respond(200, { facts: [] }))
+    expect(await getFacts('p1')).toEqual({ facts: [] })
     expect(fetch).toHaveBeenCalledWith('/api/people/p1/facts', undefined)
   })
   it('adds one', async () => {
