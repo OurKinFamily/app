@@ -62,7 +62,7 @@ export function LifeFacts({ personId, editable = false }) {
       <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
         {groupFacts(data.facts).map(([type, label, list]) => (
           <div key={type}>
-            <div style={{ fontSize: 11.5, color: C.muted, marginBottom: 4 }}>{label}</div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: C.text, marginBottom: 6 }}>{label}</div>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
               {list.map(f => editing?.id === f.id
                 ? <li key={f.id}><FactForm fact={editing} onSave={save} onCancel={() => setEditing(null)}
