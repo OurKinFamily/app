@@ -10,9 +10,8 @@ import { usePersonPermissions } from '../lib/usePersonPermissions'
  *
  * Grouped by kind, each kind read oldest first, so "Work" reads as a career:
  * shoemaker 1917, student 1920, shoe worker 1939. Where a fact came from (a
- * census page, a draft card) sits under it in small type — the archive's
- * proof, there for anyone who wants to check, out of the way for anyone who
- * doesn't.
+ * census page, a draft card) is kept on the fact but not shown (Stephen,
+ * 2026-12-08); the Details form still lets it be written.
  *
  * Read-only on the Biography tab; `editable` (Biography > Details) adds the
  * Add button and the pencils, each behind its own flag. Nothing renders when
@@ -89,11 +88,6 @@ function FactRow({ fact, canEdit, onEdit }) {
           {fact.confidence === 'possible' && <span style={{ color: C.muted }}> (maybe)</span>}
         </div>
         {sub && <div style={{ fontSize: 12.5, color: C.text, opacity: 0.8 }}>{sub}</div>}
-        {(fact.source_title || fact.source_note) && (
-          <div style={{ fontSize: 11.5, color: C.muted }}>
-            From {fact.source_title || fact.source_note}
-          </div>
-        )}
       </div>
       {canEdit && (
         <button type="button" onClick={onEdit} aria-label={`Edit ${fact.value}`} style={ghost}>
