@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, Lock, Search, Unlock } from 'lucide-react'
 import { CollectionCard } from '../ui/CollectionCard'
 import { ScrapbookItems } from '../ui/ScrapbookItems'
+import { BiographyProse } from '../ui/BiographyProse'
 import { LoadingDots } from '../ui/LoadingDots'
 import { MediaDetail } from '../ui/MediaDetail'
 import { isPage } from '../lib/scrapbookPage'
@@ -62,6 +63,8 @@ export function PersonScrapbook() {
               {detail.description}
             </p>
           )}
+          {/* The long telling of the collection, set like a biography. */}
+          {detail?.story && <div style={{ marginTop: 12 }}><BiographyProse markdown={detail.story} /></div>}
         </header>
 
         <Filter value={query} onChange={setQuery} />
