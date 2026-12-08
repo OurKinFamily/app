@@ -25,11 +25,29 @@ export function DescriptionField({ value, onSave, canEdit = true }) {
   const setText = next => setDraft(d => ({ ...d, text: next }))
 
   // Grow to fit. Reset first, or the box can only ever get taller.
+  //
+  // Measured again whenever the box changes width, not only when the text
+  // does. The panel settles its width after the photograph opens, and a
+  // scrollbar arriving narrows it by ~15px; either rewraps the text onto one
+  // more line than was measured, and with overflow hidden that last line
+  // simply vanished. Width only — reacting to our own height change would loop.
   useEffect(() => {
     const el = box.current
     if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
+    const fit = () => {
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight}px`
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    let width = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      fit()
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
   }, [text])
 
   async function commit() {
