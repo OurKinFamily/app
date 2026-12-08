@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCan } from '../contexts/MeContext'
+import { DetailAudio } from './DetailAudio'
 
 /**
  * A video in the lightbox, and a sentence when it will not play.
@@ -21,9 +22,13 @@ import { useCan } from '../contexts/MeContext'
  * through anyway, the archive says so out loud.
  */
 export function DetailVideo(props) {
+  // A recording comes through the same door: MediaDetail is at its line limit,
+  // and "a thing that plays" is one branch there either way.
+  const mayPlay = useCan('CAN_PLAY_VIDEOS')
+  if (props.audio) return <DetailAudio {...props} />
   // Without CAN_PLAY_VIDEOS the api refuses the file, so offer the still and
   // say why, rather than a player that would sit there failing.
-  return useCan('CAN_PLAY_VIDEOS') ? <PlayableVideo {...props} /> : <VideoStill poster={props.poster} />
+  return mayPlay ? <PlayableVideo {...props} /> : <VideoStill poster={props.poster} />
 }
 
 function VideoStill({ poster }) {

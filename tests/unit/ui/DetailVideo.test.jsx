@@ -212,3 +212,11 @@ describe('DetailVideo', () => {
     })
   })
 })
+
+describe('DetailVideo with a recording', () => {
+  it('hands a recording to the audio player', () => {
+    setup({ audio: true, subtitleUrl: null })
+    expect(document.querySelector('audio')).not.toBeNull()
+    expect(videoEl()).toBeNull()
+  })
+})
