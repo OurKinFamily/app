@@ -23,6 +23,7 @@ export const NO_FILTERS = {
   hidden: 'hide',        // hide | show | only — needs CAN_VIEW_HIDDEN_PHOTOS
   city: '',              // a town — set from the header search
   state: '',             // two letters, "TX"; alone, a whole state
+  people: [],            // person ids; photos with ALL of them in
 }
 
 export const CONFIDENCE_CHOICES = [
@@ -41,6 +42,7 @@ export function activeCount(f) {
     if (k === 'confidenceExact') return false
     // A town and its state are one place, not two filters.
     if (k === 'state' && f.city) return false
+    if (k === 'people') return f.people.length > 0
     return f[k] !== NO_FILTERS[k]
   }).length
 }
@@ -67,6 +69,7 @@ export function toQuery(f, base = '') {
   if (f.camera) q.set('camera_model', f.camera)
   if (f.city) q.set('city', f.city)
   if (f.state) q.set('state', f.state)
+  if (f.people?.length) q.set('person_ids', f.people.join(','))
   if (f.hidden === 'show') q.set('include_hidden', 'true')
   if (f.hidden === 'only') q.set('only_hidden', 'true')
 
@@ -95,5 +98,6 @@ export function fromQuery(search) {
     hidden: q.get('only_hidden') === 'true' ? 'only' : q.get('include_hidden') === 'true' ? 'show' : 'hide',
     city: q.get('city') || '',
     state: q.get('state') || '',
+    people: (q.get('person_ids') || '').split(',').filter(Boolean),
   }
 }

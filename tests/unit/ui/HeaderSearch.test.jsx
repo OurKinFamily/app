@@ -17,14 +17,14 @@ function Where() {
   return <output aria-label="where">{pathname + search}</output>
 }
 
-function setupSearch() {
+function setupSearch(route = '/') {
   const fetch = vi.fn(async url => {
     const q = new URL(url, 'http://t').searchParams.get('q')
     return { ok: true, json: async () => ANSWER(q) }
   })
   global.fetch = fetch
   render(
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={[route]}>
       <HeaderSearch />
       <Routes><Route path="*" element={<Where />} /></Routes>
     </MemoryRouter>,
@@ -58,12 +58,58 @@ describe('HeaderSearch', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
-  it('opens what Enter lands on, the first match if none is chosen', async () => {
+  it('narrows the gallery to what Enter lands on, the first match if none is chosen', async () => {
     const { box } = setupSearch()
     await typeInto(box, 'aust')
     fireEvent.keyDown(box, { key: 'Enter' })
-    expect(screen.getByLabelText('where')).toHaveTextContent('/people/p1')
+    expect(screen.getByLabelText('where')).toHaveTextContent('/?person_ids=p1')
     expect(box).toHaveValue('')
+  })
+
+  it('opens the person’s page from the chevron', async () => {
+    const { box } = setupSearch()
+    await typeInto(box, 'aust')
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Open Austen S C Ward’s page' }))
+    expect(screen.getByLabelText('where')).toHaveTextContent('/people/p1')
+  })
+
+  describe('already on the gallery', () => {
+    it('adds a person to the place already chosen', async () => {
+      const { box } = setupSearch('/?city=Plaistow&state=NH')
+      await typeInto(box, 'aust')
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(screen.getByLabelText('where')).toHaveTextContent('/?city=Plaistow&state=NH&person_ids=p1')
+    })
+
+    it('adds a person to the people already chosen, once', async () => {
+      const { box } = setupSearch('/?person_ids=p9')
+      await typeInto(box, 'aust')
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(screen.getByLabelText('where')).toHaveTextContent('/?person_ids=p9%2Cp1')
+    })
+
+    it('does not add someone already chosen again', async () => {
+      const { box } = setupSearch('/?person_ids=p1')
+      await typeInto(box, 'aust')
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(screen.getByLabelText('where')).toHaveTextContent(/^\/\?person_ids=p1$/)
+    })
+
+    it('swaps one place for another and keeps the people', async () => {
+      const { box } = setupSearch('/?city=Plaistow&state=NH&person_ids=p9')
+      await typeInto(box, 'aust')
+      fireEvent.keyDown(box, { key: 'ArrowDown' })
+      fireEvent.keyDown(box, { key: 'ArrowDown' })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(screen.getByLabelText('where')).toHaveTextContent('/?city=Austin&state=TX&person_ids=p9')
+    })
+  })
+
+  it('starts fresh when picked from anywhere but the gallery', async () => {
+    const { box } = setupSearch('/albums?state=NH')
+    await typeInto(box, 'aust')
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(screen.getByLabelText('where')).toHaveTextContent(/^\/\?person_ids=p1$/)
   })
 
   it('walks down with the arrow keys and opens a town in the gallery', async () => {

@@ -12,7 +12,7 @@ import { nextAfterRemoval } from '../lib/nextAfterRemoval'
 import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
 import { GalleryFilterPanel } from '../ui/GalleryFilterPanel'
-import { PlaceChip } from '../ui/PlaceChip'
+import { FilterChips } from '../ui/FilterChips'
 import { activeCount, fromQuery, toQuery } from '../ui/galleryFilters'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 
@@ -210,7 +210,7 @@ export function GalleryPage({
       {hero}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: hero ? '0 0 8px' : '4px 0 8px' }}>
         {!hero && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
-        <PlaceChip filters={filters} onClear={() => setFilters(f => ({ ...f, city: '', state: '' }))} />
+        <FilterChips filters={filters} onChange={setFilters} />
         <div style={{ flex: 1 }} />
         {!selectionMode && selected.size === 0 && (
           <>

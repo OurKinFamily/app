@@ -1,4 +1,4 @@
-import { ArrowRight, SlidersHorizontal, MapPin, Users, Image, BookOpen, Flag } from 'lucide-react'
+import { ArrowRight, ChevronRight, SlidersHorizontal, MapPin, Users, Image, BookOpen, Flag } from 'lucide-react'
 import { C } from './tokens'
 import { mediaUrl, thumbUrl } from '../lib/media'
 
@@ -96,7 +96,7 @@ function Samples({ paths }) {
   )
 }
 
-function Row({ kind, item, query, active, onPick, onHover }) {
+function Row({ kind, item, query, active, onPick, onHover, onOpenPage }) {
   return (
     <div
       role="option"
@@ -128,6 +128,24 @@ function Row({ kind, item, query, active, onPick, onHover }) {
         )}
       </div>
       <Samples paths={item.samples} />
+      {/* A person row narrows the gallery; the chevron goes to their page. */}
+      {kind === 'people' && onOpenPage && (
+        <button
+          type="button"
+          aria-label={`Open ${item.title}’s page`}
+          title="Open their page"
+          onMouseDown={e => { e.preventDefault(); e.stopPropagation(); onOpenPage(kind, item) }}
+          onMouseEnter={e => { e.currentTarget.style.background = C.border }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+          style={{
+            display: 'grid', placeItems: 'center', width: 36, height: 36, flex: 'none',
+            marginRight: -8, border: 0, borderRadius: '50%', background: 'transparent',
+            color: C.muted, cursor: 'pointer',
+          }}
+        >
+          <ChevronRight size={20} />
+        </button>
+      )}
     </div>
   )
 }
@@ -154,7 +172,7 @@ function Footer({ onAdvanced }) {
   )
 }
 
-export function SearchMenu({ query, groups, active = -1, onActive, onPick, onSeeAll, onAdvanced }) {
+export function SearchMenu({ query, groups, active = -1, onActive, onPick, onOpenPage, onSeeAll, onAdvanced }) {
   const visible = groups.filter(g => g.items.length)
   // Where each group's first row sits in the one straight-down numbering.
   const starts = visible.map((_, gi) =>
@@ -184,6 +202,7 @@ export function SearchMenu({ query, groups, active = -1, onActive, onPick, onSee
               <Row
                 key={`${g.key}:${i}`} kind={g.key} item={item} query={query}
                 active={i === active} onHover={() => onActive?.(i)} onPick={onPick}
+                onOpenPage={onOpenPage}
               />
             )
           })}

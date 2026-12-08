@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { X, RotateCcw } from 'lucide-react'
 import { C } from './tokens'
-import { PlaceChip } from './PlaceChip'
+import { FilterChips } from './FilterChips'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 import { NO_FILTERS, CONFIDENCE_CHOICES, activeCount } from './galleryFilters'
 
@@ -116,10 +116,10 @@ export function GalleryFilterPanel({ open, filters, onChange, onClose, total }) 
         </div>
       )}
 
-      {(filters.city || filters.state) && (
+      {(filters.city || filters.state || filters.people.length > 0) && (
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8 }}>Place</div>
-          <PlaceChip filters={filters} onClear={() => onChange({ ...filters, city: '', state: '' })} />
+          <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8 }}>Showing only</div>
+          <FilterChips filters={filters} onChange={onChange} />
         </div>
       )}
 

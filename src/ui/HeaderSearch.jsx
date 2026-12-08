@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
 import { SearchMenu } from './SearchMenu'
 import { AdvancedSearchDialog } from './AdvancedSearchDialog'
 import { C } from './tokens'
 import { flatRows, lookup, lookupHref } from '../lib/lookup'
+import { NO_FILTERS, fromQuery, toQuery } from './galleryFilters'
 
 /**
  * The search field in the header, and the menu that drops out of it.
@@ -25,6 +26,7 @@ const ON_TOP = 3000   // above the map (≤1050), drawers and dialogs (1400)
 
 export function HeaderSearch() {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const input = useRef(null)
   const pill = useRef(null)
   const [at, setAt] = useState(null)           // where the pill is, for the menu
@@ -63,13 +65,26 @@ export function HeaderSearch() {
 
   const type = v => { setQuery(v); setOnly(null); setActive(-1); setOpen(true); measure() }
 
+  const close = () => { setOpen(false); setQuery(''); input.current?.blur() }
+
+  // A person or a place narrows the gallery. Already on the gallery, it adds
+  // to what is there: people pile up (photos with all of them), a place
+  // replaces the place. Anything else opens its own page.
   const go = (kind, item) => {
-    const to = lookupHref(kind, item)
-    setOpen(false)
-    setQuery('')
-    input.current?.blur()
-    if (to) navigate(to)
+    close()
+    if (kind !== 'people' && kind !== 'places') {
+      const to = lookupHref(kind, item)
+      if (to) navigate(to)
+      return
+    }
+    const now = pathname === '/' ? fromQuery(search) : { ...NO_FILTERS }
+    const next = kind === 'places'
+      ? { ...now, city: item.city || '', state: item.state || '' }
+      : { ...now, people: now.people.includes(item.id) ? now.people : [...now.people, item.id] }
+    navigate(`/?${toQuery(next)}`)
   }
+
+  const openPage = (kind, item) => { close(); navigate(lookupHref(kind, item)) }
 
   const onKey = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive(a => Math.min(a + 1, rows.length - 1)) }
@@ -112,6 +127,7 @@ export function HeaderSearch() {
           <SearchMenu
             query={q} groups={groups} active={active} onActive={setActive}
             onPick={go}
+            onOpenPage={openPage}
             onSeeAll={kind => { setOnly(kind); setActive(-1) }}
             onAdvanced={() => { setOpen(false); setAdvanced(true) }}
           />

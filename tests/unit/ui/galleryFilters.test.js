@@ -13,6 +13,7 @@ describe('fromQuery', () => {
     { ...NO_FILTERS, confidence: 'low', confidenceExact: true },
     { ...NO_FILTERS, gps: 'none', faces: 'unassigned', camera: 'iPhone X', hidden: 'only' },
     { ...NO_FILTERS, hidden: 'show' },
+    { ...NO_FILTERS, city: 'Plaistow', state: 'NH', people: ['p1', 'p2'] },
   ])('gives back what toQuery wrote: %j', f => {
     expect(fromQuery(toQuery(f))).toEqual(f)
   })
@@ -27,5 +28,10 @@ describe('activeCount', () => {
   it('counts a town and its state as one place', () => {
     expect(activeCount({ ...NO_FILTERS, city: 'Austin', state: 'TX' })).toBe(1)
     expect(activeCount({ ...NO_FILTERS, state: 'TX' })).toBe(1)
+  })
+
+  it('counts chosen people as one filter, and none as none', () => {
+    expect(activeCount({ ...NO_FILTERS, people: ['p1', 'p2'] })).toBe(1)
+    expect(activeCount({ ...NO_FILTERS, people: [] })).toBe(0)
   })
 })

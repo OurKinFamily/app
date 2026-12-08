@@ -13,7 +13,7 @@ const GROUPS = [
 ]
 
 function setupMenu(props = {}) {
-  const handlers = { onPick: vi.fn(), onSeeAll: vi.fn(), onAdvanced: vi.fn(), onActive: vi.fn() }
+  const handlers = { onPick: vi.fn(), onOpenPage: vi.fn(), onSeeAll: vi.fn(), onAdvanced: vi.fn(), onActive: vi.fn() }
   render(<SearchMenu query="aust" groups={GROUPS} {...handlers} {...props} />)
   return handlers
 }
@@ -82,5 +82,19 @@ describe('SearchMenu', () => {
     const album = screen.getAllByRole('option')[3]
     const srcs = [...album.querySelectorAll('img')].map(i => i.getAttribute('src'))
     expect(srcs.filter(s => s.includes('/thumb/s'))).toHaveLength(2)
+  })
+
+  describe('a person row', () => {
+    it('has a chevron to their page, which does not also pick the row', () => {
+      const { onOpenPage, onPick } = setupMenu()
+      fireEvent.mouseDown(screen.getByRole('button', { name: 'Open Austin Troll’s page' }))
+      expect(onOpenPage).toHaveBeenCalledWith('people', GROUPS[0].items[1])
+      expect(onPick).not.toHaveBeenCalled()
+    })
+
+    it('is the only kind with one', () => {
+      setupMenu()
+      expect(screen.getAllByRole('button', { name: /’s page$/ })).toHaveLength(2)
+    })
   })
 })
