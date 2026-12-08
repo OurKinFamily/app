@@ -79,10 +79,11 @@ export function HeaderSearch() {
       return
     }
     const now = pathname === '/' ? fromQuery(search) : { ...NO_FILTERS }
-    // A place is a town, a state or a tagged spot: whichever, it replaces
-    // the place before it.
+    // A place is a town, a state, a tagged spot or a named place: whichever,
+    // it replaces the place before it.
     const next = kind === 'places'
-      ? { ...now, city: item.city || '', state: item.state || '', spot: item.spot ? item.title : '' }
+      ? { ...now, city: item.city || '', state: item.state || '',
+          spot: item.spot ? item.title : '', place: item.place_id || '' }
       : kind === 'groups'
         ? { ...now, circle: item.id }
         : { ...now, people: now.people.includes(item.id) ? now.people : [...now.people, item.id] }

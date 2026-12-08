@@ -26,6 +26,7 @@ export const NO_FILTERS = {
   people: [],            // person ids; photos with ALL of them in
   spot: '',              // a hand-tagged spot, "Sandown house"
   circle: '',            // a circle's id; photos with ANY of its members
+  place: '',             // a named place's id (Didi's house) — photos AT it
 }
 
 export const CONFIDENCE_CHOICES = [
@@ -74,6 +75,7 @@ export function toQuery(f, base = '') {
   if (f.people?.length) q.set('person_ids', f.people.join(','))
   if (f.spot) q.set('spot', f.spot)
   if (f.circle) q.set('circle_id', f.circle)
+  if (f.place) q.set('place', f.place)
   if (f.hidden === 'show') q.set('include_hidden', 'true')
   if (f.hidden === 'only') q.set('only_hidden', 'true')
 
@@ -105,5 +107,6 @@ export function fromQuery(search) {
     people: (q.get('person_ids') || '').split(',').filter(Boolean),
     spot: q.get('spot') || '',
     circle: q.get('circle_id') || '',
+    place: q.get('place') || '',
   }
 }

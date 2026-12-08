@@ -10,7 +10,10 @@ const ANSWER = q => ({
     { key: 'places', total: 1, items: [{ id: 'Austin|TX', title: 'Austin, TX', city: 'Austin', state: 'TX' }] },
     { key: 'albums', total: 9, items: [{ id: 'a1', title: 'Austin, TX — April 2013' }] },
     { key: 'groups', total: 1, items: [{ id: 'g1', title: 'Austin Soccer' }] },
-    { key: 'places', total: 1, items: [{ id: 'sandown house', title: 'Sandown house', spot: 'sandown house' }] },
+    { key: 'places', total: 2, items: [
+      { id: 'sandown house', title: 'Sandown house', spot: 'sandown house' },
+      { id: 'pl1', title: 'Didi’s house', place_id: 'pl1' },
+    ] },
   ],
 })
 
@@ -122,6 +125,13 @@ describe('HeaderSearch', () => {
     await typeInto(box, 'aust')
     fireEvent.mouseDown(screen.getByText('Sandown house'))
     expect(screen.getByLabelText('where')).toHaveTextContent('/?spot=Sandown+house')
+  })
+
+  it('narrows to a named place in place of a tag or town', async () => {
+    const { box } = setupSearch('/?spot=Sandown+house&person_ids=p9')
+    await typeInto(box, 'aust')
+    fireEvent.mouseDown(screen.getByText('Didi’s house'))
+    expect(screen.getByLabelText('where')).toHaveTextContent('/?person_ids=p9&place=pl1')
   })
 
   it('starts fresh when picked from anywhere but the gallery', async () => {

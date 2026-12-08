@@ -15,6 +15,7 @@ describe('fromQuery', () => {
     { ...NO_FILTERS, hidden: 'show' },
     { ...NO_FILTERS, city: 'Plaistow', state: 'NH', people: ['p1', 'p2'] },
     { ...NO_FILTERS, spot: 'Sandown house', circle: 'g1' },
+    { ...NO_FILTERS, place: 'pl1', people: ['p1'] },
   ])('gives back what toQuery wrote: %j', f => {
     expect(fromQuery(toQuery(f))).toEqual(f)
   })

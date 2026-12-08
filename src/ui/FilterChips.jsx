@@ -44,21 +44,21 @@ function PersonChip({ id, onClear }) {
   return <Chip lead={lead} label={label} onClear={onClear} />
 }
 
-// A circle's name, looked up from its id like a person's.
-function CircleChip({ id, onClear }) {
+// A circle's or a named place's name, looked up from its id like a person's.
+function NamedChip({ url, icon: Icon, onClear }) {
   const [name, setName] = useState(null)
   useEffect(() => {
     let alive = true
-    fetch(`/api/groups/${id}`).then(r => (r.ok ? r.json() : null))
+    fetch(url).then(r => (r.ok ? r.json() : null))
       .then(g => { if (alive && g) setName(g.name) }).catch(() => {})
     return () => { alive = false }
-  }, [id])
-  return <Chip lead={<Users size={14} style={{ marginLeft: 4 }} />} label={name ?? '…'} onClear={onClear} />
+  }, [url])
+  return <Chip lead={<Icon size={14} style={{ marginLeft: 4 }} />} label={name ?? '…'} onClear={onClear} />
 }
 
 export function FilterChips({ filters, onChange }) {
   const place = filters.city || filters.state
-  if (!place && !filters.people.length && !filters.spot && !filters.circle) return null
+  if (!place && !filters.people.length && !filters.spot && !filters.circle && !filters.place) return null
   return (
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6 }}>
       {place && (
@@ -75,8 +75,13 @@ export function FilterChips({ filters, onChange }) {
           onClear={() => onChange({ ...filters, spot: '' })}
         />
       )}
+      {filters.place && (
+        <NamedChip url={`/api/places/named/${filters.place}`} icon={MapPin}
+          onClear={() => onChange({ ...filters, place: '' })} />
+      )}
       {filters.circle && (
-        <CircleChip id={filters.circle} onClear={() => onChange({ ...filters, circle: '' })} />
+        <NamedChip url={`/api/groups/${filters.circle}`} icon={Users}
+          onClear={() => onChange({ ...filters, circle: '' })} />
       )}
       {filters.people.map(id => (
         <PersonChip key={id} id={id}
