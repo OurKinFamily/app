@@ -29,6 +29,7 @@ const KINDS = [
   ['school', 'School', ['school_papers', 'school_record', 'high_school', 'class_videos']],
   ['yearbooks', 'Yearbooks & photographs', ['yearbook', 'senior_photos', 'photo_album', 'photographs']],
   ['movies', 'Home movies', ['home_movies', 'context_footage']],
+  ['interviews', 'Interviews & recordings', ['interview']],
   ['baby', 'Baby books', ['baby_book']],
   ['records', 'Records & papers', ['records', 'documents', 'medical_records', 'military', 'newspaper',
     'clippings', 'clipping', 'obituary', 'context']],

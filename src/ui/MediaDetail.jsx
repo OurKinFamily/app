@@ -215,8 +215,9 @@ export function MediaDetail({
         onPrev={onPrev} onNext={onNext}
       />
 
-      {item.is_video ? (
+      {item.is_video || item.is_audio ? (
         <DetailVideo
+          audio={item.is_audio} subtitleUrl={item.subtitle_url}
           src={bust(item.url, item.version)}
           poster={bust(item.thumbnail_url, item.version)}
           captions={captions}
