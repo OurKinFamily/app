@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { useNavOpen } from './useNavOpen'
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { LogOut, Menu, Search, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
@@ -57,8 +56,6 @@ function NavItem({ to, label, icon: Icon, end }) {
 }
 
 export function Layout() {
-  const navigate = useNavigate()
-  const [query, setQuery] = useState('')
   const { viewerPersonId, me, isAdmin, canEditMedia, loading } = useMe()
   const { pathname } = useLocation()
   // Signed in with a session, page entitlements decide everything about the
@@ -129,25 +126,10 @@ export function Layout() {
         </span>
 
         {/* The search field is the centrepiece on a desktop — the single
-            strongest signal of the Photos look. On a phone it is a button:
-            at full width it pushed the upload and account controls off the
-            edge, and a 48px-tall field for a question you ask once a session
-            is a poor trade for the whole header. */}
-        {!wide && !canSearch && <div style={{ marginLeft: 'auto' }} />}
-        {!wide && canSearch && (
-          <Link
-            to="/search"
-            aria-label="Search your archive"
-            title="Search your archive"
-            style={{
-              display: 'grid', placeItems: 'center', width: 44, height: 44,
-              marginLeft: 'auto', borderRadius: '50%',
-              color: C.text, textDecoration: 'none',
-            }}
-          >
-            <Search size={22} />
-          </Link>
-        )}
+            strongest signal of the Photos look. It is only a placeholder for
+            now: the LLM search behind it was removed (2026-12-08) to make
+            room for something else. Phones get nothing until it does. */}
+        {!wide && <div style={{ marginLeft: 'auto' }} />}
 
         {wide && canSearch && (
         <div
@@ -159,22 +141,8 @@ export function Layout() {
           }}
         >
           <Search size={20} color={C.muted} />
-          {/* Disabled for now. It still reads as the centrepiece of the
-              header, which is the look we want, but it does not pretend to
-              take a question it cannot yet answer well. Re-enable by removing
-              `disabled` and restoring the Enter handler below. */}
           <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
             disabled
-            // Enter goes to the results. Searching as you type would fire a
-            // query against 151,000 photographs on every keystroke, and the
-            // question here is usually a whole phrase — a name, a place, a
-            // year — not a prefix.
-            onKeyDown={e => {
-              if (e.key !== 'Enter' || !query.trim()) return
-              navigate(`/search?q=${encodeURIComponent(query.trim())}`)
-            }}
             placeholder="Search your archive"
             title="Search is not available yet"
             style={{
