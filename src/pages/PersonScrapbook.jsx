@@ -5,6 +5,7 @@ import { CollectionCard } from '../ui/CollectionCard'
 import { ScrapbookItems } from '../ui/ScrapbookItems'
 import { LoadingDots } from '../ui/LoadingDots'
 import { MediaDetail } from '../ui/MediaDetail'
+import { isPage } from '../lib/scrapbookPage'
 import { useMediaActions } from '../lib/useMediaActions'
 import { useFavorites } from '../lib/useFavorites'
 import { AlbumPicker } from '../ui/AlbumPicker'
@@ -36,9 +37,13 @@ export function PersonScrapbook() {
   // ── inside a collection ────────────────────────────────────────────────────
   if (collectionId) {
     const detail = book.openDetail
-    const items = (book.openItems || []).filter(it =>
-      matches([it.context_subject, it.content_date, it.place_name,
-               it.description, it.transcription], query))
+    // A bare number finds that page (scan number or printed number) rather
+    // than every page whose text happens to contain the digits.
+    const byPage = /^\s*\d+\s*$/.test(query || '')
+    const items = (book.openItems || []).filter(it => byPage
+      ? isPage(it, query)
+      : matches([it.context_subject, it.content_date, it.place_name,
+                 it.description, it.transcription], query))
     const children = (detail?.children || []).filter(c =>
       matches([c.name, c.description, c.type], query))
 
@@ -53,7 +58,7 @@ export function PersonScrapbook() {
             {detail?.name || 'Collection'}
           </h2>
           {detail?.description && (
-            <p style={{ fontSize: 13, color: C.muted, margin: '4px 0 0', maxWidth: '68ch' }}>
+            <p style={{ fontSize: 13, color: C.muted, margin: '4px 0 0' }}>
               {detail.description}
             </p>
           )}
@@ -247,7 +252,7 @@ function Filter({ value, onChange }) {
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
-        placeholder="Search this scrapbook"
+        placeholder="Search, or type a page number"
         aria-label="Search this scrapbook"
         style={{
           border: 0, background: 'transparent', outline: 'none',
