@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useNavOpen } from './useNavOpen'
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, Menu, Search, Upload } from 'lucide-react'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { LogOut, Menu, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
 import { mediaUrl } from '../lib/media'
@@ -10,6 +9,7 @@ import { NAV } from './nav'
 import { logout } from '../lib/auth'
 import { flagsFor, visiblePages } from '../lib/pages'
 import { can } from '../lib/can'
+import { HeaderSearch } from '../ui/HeaderSearch'
 
 /**
  * v2 app shell — light, Google Photos in feel.
@@ -57,8 +57,6 @@ function NavItem({ to, label, icon: Icon, end }) {
 }
 
 export function Layout() {
-  const navigate = useNavigate()
-  const [query, setQuery] = useState('')
   const { viewerPersonId, me, isAdmin, canEditMedia, loading } = useMe()
   const { pathname } = useLocation()
   // Signed in with a session, page entitlements decide everything about the
@@ -123,67 +121,30 @@ export function Layout() {
           <Menu size={22} />
         </button>
 
-        <span style={{ fontSize: 22, fontWeight: 400, letterSpacing: '-0.01em',
-                       marginRight: 8, marginLeft: 4 }}>
-          ourkin
-        </span>
-
-        {/* The search field is the centrepiece on a desktop — the single
-            strongest signal of the Photos look. On a phone it is a button:
-            at full width it pushed the upload and account controls off the
-            edge, and a 48px-tall field for a question you ask once a session
-            is a poor trade for the whole header. */}
-        {!wide && !canSearch && <div style={{ marginLeft: 'auto' }} />}
-        {!wide && canSearch && (
-          <Link
-            to="/search"
-            aria-label="Search your archive"
-            title="Search your archive"
-            style={{
-              display: 'grid', placeItems: 'center', width: 44, height: 44,
-              marginLeft: 'auto', borderRadius: '50%',
-              color: C.text, textDecoration: 'none',
-            }}
-          >
-            <Search size={22} />
-          </Link>
-        )}
-
-        {wide && canSearch && (
-        <div
+        {/* The name takes you home to the gallery. It looks like plain text
+            until hovered; the padding is cancelled by negative margins so the
+            word sits exactly where it always did. */}
+        <Link
+          to="/"
+          aria-label="ourkin — go to the gallery"
+          onMouseEnter={e => { e.currentTarget.style.background = C.hover }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
           style={{
-            flex: 1, maxWidth: 720, marginLeft: 24,
-            display: 'flex', alignItems: 'center', gap: 12,
-            height: 48, padding: '0 20px',
-            background: C.surface, borderRadius: 24,
+            fontSize: 22, fontWeight: 400, letterSpacing: '-0.01em',
+            padding: '4px 10px', margin: '0 -2px 0 -6px', borderRadius: 8,
+            color: C.text, textDecoration: 'none', cursor: 'pointer',
+            background: 'transparent', transition: 'background 120ms',
           }}
         >
-          <Search size={20} color={C.muted} />
-          {/* Disabled for now. It still reads as the centrepiece of the
-              header, which is the look we want, but it does not pretend to
-              take a question it cannot yet answer well. Re-enable by removing
-              `disabled` and restoring the Enter handler below. */}
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            disabled
-            // Enter goes to the results. Searching as you type would fire a
-            // query against 151,000 photographs on every keystroke, and the
-            // question here is usually a whole phrase — a name, a place, a
-            // year — not a prefix.
-            onKeyDown={e => {
-              if (e.key !== 'Enter' || !query.trim()) return
-              navigate(`/search?q=${encodeURIComponent(query.trim())}`)
-            }}
-            placeholder="Search your archive"
-            title="Search is not available yet"
-            style={{
-              flex: 1, border: 0, outline: 0, background: 'transparent',
-              fontSize: 16, color: C.muted, cursor: 'not-allowed',
-            }}
-          />
-        </div>
-        )}
+          ourkin
+        </Link>
+
+        {/* The search field is the centrepiece on a desktop — the single
+            strongest signal of the Photos look. Type and it drops a menu of
+            matches by kind (GET /lookup). Phones don't get it yet. */}
+        {!wide && <div style={{ marginLeft: 'auto' }} />}
+
+        {wide && canSearch && <HeaderSearch />}
 
         {wide && <div style={{ flex: 1 }} />}
 

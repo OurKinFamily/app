@@ -40,7 +40,6 @@ import { AnalyticsPage } from './pages/AnalyticsPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { UnassignedFaces } from './pages/UnassignedFaces'
 import { SuggestionsPage } from './pages/SuggestionsPage'
-import { SearchPage } from './pages/SearchPage'
 import { UploadPage } from './pages/UploadPage'
 import { GroupPage } from './pages/GroupPage'
 import { ScrapbookPage } from './pages/ScrapbookPage'
@@ -163,7 +162,6 @@ export default function App() {
                 <Route path="/favorites/by/:personId" element={<Can flag="CAN_VIEW_PHOTOS" fallback={<NotOpen what="Photos" />}><FavoritesPage /></Can>}>
                   <Route path="photo/*" element={null} />
                 </Route>
-                <Route path="/search" element={<Can flag="CAN_SEARCH" fallback={<NotOpen what="Search" are="isn't" />}><SearchPage /></Can>} />
 
                 {/* The whole archive at once, and the ways into it. Owner and Cayce
                     only — everybody else is shown the people they know rather than

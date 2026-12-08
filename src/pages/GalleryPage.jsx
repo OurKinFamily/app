@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useMatch, useNavigate } from 'react-router-dom'
+import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { CheckSquare, SlidersHorizontal } from 'lucide-react'
 import { TimelineGrid } from '../ui/TimelineGrid'
 import { LoadingDots } from '../ui/LoadingDots'
@@ -12,7 +12,9 @@ import { nextAfterRemoval } from '../lib/nextAfterRemoval'
 import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
 import { GalleryFilterPanel } from '../ui/GalleryFilterPanel'
-import { NO_FILTERS, activeCount, toQuery } from '../ui/galleryFilters'
+import { FilterChips } from '../ui/FilterChips'
+import { DateFilter } from '../ui/DateFilter'
+import { activeCount, fromQuery, toQuery } from '../ui/galleryFilters'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 
 /**
@@ -47,7 +49,8 @@ const PARAMS = ''
  *                 archive never does but a filtered view easily can.
  */
 export function GalleryPage({
-  title = 'Gallery',
+  // The main gallery has no heading (it is the home page); views on it name themselves.
+  title = null,
   hero = null,
   params = PARAMS,
   emptyMessage,
@@ -59,7 +62,16 @@ export function GalleryPage({
   // The panel's state lives here because the query string built from it is
   // the identity of the view: counts, items and the scrubber all have to be
   // fetched with the same one or the grid reserves space that never fills.
-  const [filters, setFilters] = useState(() => ({ ...NO_FILTERS }))
+  //
+  // They live in the address (?state=TX&media_type=video), so a filtered
+  // gallery can be linked to and survives a refresh; the address is the state.
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  const filters = useMemo(() => fromQuery(search), [search])
+  const setFilters = useCallback(next => {
+    const f = typeof next === 'function' ? next(filters) : next
+    navigate({ search: toQuery(f) }, { replace: true })
+  }, [filters, navigate])
   const [showFilters, setShowFilters] = useState(false)
   const query = useMemo(() => toQuery(filters, params), [filters, params])
 
@@ -81,7 +93,6 @@ export function GalleryPage({
   // back button leaves the gallery entirely rather than closing the picture in
   // front of you. The route is a child of this one, so the page stays mounted
   // underneath and keeps its scroll position and its loaded months.
-  const navigate = useNavigate()
   const match = useMatch(`${basePath}/photo/*`)
   const openPath = match?.params['*'] || null
 
@@ -113,10 +124,11 @@ export function GalleryPage({
   [openPath, loadedItem, patched])
 
   const setOpen = useCallback((item, { replace = false } = {}) => {
-    if (item?.path) navigate(`${basePath}/photo/${item.path}`, { replace })
+    // The filters ride along, so the page underneath keeps them.
+    if (item?.path) navigate(`${basePath}/photo/${item.path}${search}`, { replace })
     else if (window.history.length > 1) navigate(-1)
-    else navigate(basePath)
-  }, [navigate, basePath])
+    else navigate(basePath + search)
+  }, [navigate, basePath, search])
   // path -> cache token, for files this session has edited on disk. A rotated
   // photograph keeps its URL, so without this the browser goes on showing the
   // pixels it already has.
@@ -199,7 +211,9 @@ export function GalleryPage({
     <div>
       {hero}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: hero ? '0 0 8px' : '4px 0 8px' }}>
-        {!hero && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
+        {!hero && title && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
+        <DateFilter filters={filters} onChange={setFilters} />
+        <FilterChips filters={filters} onChange={setFilters} />
         <div style={{ flex: 1 }} />
         {!selectionMode && selected.size === 0 && (
           <>

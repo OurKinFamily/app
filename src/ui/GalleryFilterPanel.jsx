@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { X, RotateCcw } from 'lucide-react'
 import { C } from './tokens'
+import { FilterChips } from './FilterChips'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 import { NO_FILTERS, CONFIDENCE_CHOICES, activeCount } from './galleryFilters'
 
@@ -112,6 +113,13 @@ export function GalleryFilterPanel({ open, filters, onChange, onClose, total }) 
       {typeof total === 'number' && (
         <div style={{ fontSize: 12, color: C.muted, marginBottom: 16 }}>
           {total.toLocaleString()} {total === 1 ? 'photo' : 'photos'}
+        </div>
+      )}
+
+      {(filters.city || filters.state || filters.spot || filters.circle || filters.place || filters.people.length > 0) && (
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8 }}>Showing only</div>
+          <FilterChips filters={filters} onChange={onChange} />
         </div>
       )}
 
