@@ -116,7 +116,7 @@ export function GalleryFilterPanel({ open, filters, onChange, onClose, total }) 
         </div>
       )}
 
-      {(filters.city || filters.state || filters.people.length > 0) && (
+      {(filters.city || filters.state || filters.spot || filters.circle || filters.people.length > 0) && (
         <div style={{ marginBottom: 20 }}>
           <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8 }}>Showing only</div>
           <FilterChips filters={filters} onChange={onChange} />

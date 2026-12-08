@@ -9,6 +9,8 @@ const ANSWER = q => ({
     { key: 'people', total: 1, items: [{ id: 'p1', title: 'Austen S C Ward' }] },
     { key: 'places', total: 1, items: [{ id: 'Austin|TX', title: 'Austin, TX', city: 'Austin', state: 'TX' }] },
     { key: 'albums', total: 9, items: [{ id: 'a1', title: 'Austin, TX — April 2013' }] },
+    { key: 'groups', total: 1, items: [{ id: 'g1', title: 'Austin Soccer' }] },
+    { key: 'places', total: 1, items: [{ id: 'sandown house', title: 'Sandown house', spot: 'sandown house' }] },
   ],
 })
 
@@ -103,6 +105,23 @@ describe('HeaderSearch', () => {
       fireEvent.keyDown(box, { key: 'Enter' })
       expect(screen.getByLabelText('where')).toHaveTextContent('/?city=Austin&state=TX&person_ids=p9')
     })
+  })
+
+  it('narrows the gallery to a circle, and its chevron opens the circle', async () => {
+    const { box } = setupSearch('/?city=Plaistow&state=NH')
+    await typeInto(box, 'aust')
+    fireEvent.mouseDown(screen.getByText('Soccer', { exact: false }))
+    expect(screen.getByLabelText('where')).toHaveTextContent('/?city=Plaistow&state=NH&circle_id=g1')
+    await typeInto(box, 'aust')
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Open Austin Soccer’s page' }))
+    expect(screen.getByLabelText('where')).toHaveTextContent('/circles/g1')
+  })
+
+  it('narrows to a tagged spot in place of the town', async () => {
+    const { box } = setupSearch('/?city=Sandown&state=NH')
+    await typeInto(box, 'aust')
+    fireEvent.mouseDown(screen.getByText('Sandown house'))
+    expect(screen.getByLabelText('where')).toHaveTextContent('/?spot=Sandown+house')
   })
 
   it('starts fresh when picked from anywhere but the gallery', async () => {

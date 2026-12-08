@@ -24,6 +24,8 @@ export const NO_FILTERS = {
   city: '',              // a town — set from the header search
   state: '',             // two letters, "TX"; alone, a whole state
   people: [],            // person ids; photos with ALL of them in
+  spot: '',              // a hand-tagged spot, "Sandown house"
+  circle: '',            // a circle's id; photos with ANY of its members
 }
 
 export const CONFIDENCE_CHOICES = [
@@ -70,6 +72,8 @@ export function toQuery(f, base = '') {
   if (f.city) q.set('city', f.city)
   if (f.state) q.set('state', f.state)
   if (f.people?.length) q.set('person_ids', f.people.join(','))
+  if (f.spot) q.set('spot', f.spot)
+  if (f.circle) q.set('circle_id', f.circle)
   if (f.hidden === 'show') q.set('include_hidden', 'true')
   if (f.hidden === 'only') q.set('only_hidden', 'true')
 
@@ -99,5 +103,7 @@ export function fromQuery(search) {
     city: q.get('city') || '',
     state: q.get('state') || '',
     people: (q.get('person_ids') || '').split(',').filter(Boolean),
+    spot: q.get('spot') || '',
+    circle: q.get('circle_id') || '',
   }
 }

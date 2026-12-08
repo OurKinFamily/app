@@ -128,8 +128,9 @@ function Row({ kind, item, query, active, onPick, onHover, onOpenPage }) {
         )}
       </div>
       <Samples paths={item.samples} />
-      {/* A person row narrows the gallery; the chevron goes to their page. */}
-      {kind === 'people' && onOpenPage && (
+      {/* A person or circle row narrows the gallery; the chevron goes to
+          their own page. */}
+      {(kind === 'people' || kind === 'groups') && onOpenPage && (
         <button
           type="button"
           aria-label={`Open ${item.title}’s page`}

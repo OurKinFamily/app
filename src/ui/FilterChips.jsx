@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MapPin, X } from 'lucide-react'
+import { MapPin, Tag, Users, X } from 'lucide-react'
 import { C } from './tokens'
 import { placeLabel } from '../lib/placeFilter'
 import { getPerson } from '../lib/api'
@@ -44,9 +44,21 @@ function PersonChip({ id, onClear }) {
   return <Chip lead={lead} label={label} onClear={onClear} />
 }
 
+// A circle's name, looked up from its id like a person's.
+function CircleChip({ id, onClear }) {
+  const [name, setName] = useState(null)
+  useEffect(() => {
+    let alive = true
+    fetch(`/api/groups/${id}`).then(r => (r.ok ? r.json() : null))
+      .then(g => { if (alive && g) setName(g.name) }).catch(() => {})
+    return () => { alive = false }
+  }, [id])
+  return <Chip lead={<Users size={14} style={{ marginLeft: 4 }} />} label={name ?? '…'} onClear={onClear} />
+}
+
 export function FilterChips({ filters, onChange }) {
   const place = filters.city || filters.state
-  if (!place && !filters.people.length) return null
+  if (!place && !filters.people.length && !filters.spot && !filters.circle) return null
   return (
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6 }}>
       {place && (
@@ -55,6 +67,16 @@ export function FilterChips({ filters, onChange }) {
           label={placeLabel(filters)}
           onClear={() => onChange({ ...filters, city: '', state: '' })}
         />
+      )}
+      {filters.spot && (
+        <Chip
+          lead={<Tag size={14} style={{ marginLeft: 4 }} />}
+          label={filters.spot}
+          onClear={() => onChange({ ...filters, spot: '' })}
+        />
+      )}
+      {filters.circle && (
+        <CircleChip id={filters.circle} onClear={() => onChange({ ...filters, circle: '' })} />
       )}
       {filters.people.map(id => (
         <PersonChip key={id} id={id}

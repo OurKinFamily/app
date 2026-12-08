@@ -67,20 +67,25 @@ export function HeaderSearch() {
 
   const close = () => { setOpen(false); setQuery(''); input.current?.blur() }
 
-  // A person or a place narrows the gallery. Already on the gallery, it adds
-  // to what is there: people pile up (photos with all of them), a place
-  // replaces the place. Anything else opens its own page.
+  // A person, a place or a circle narrows the gallery. Already on the
+  // gallery, it adds to what is there: people pile up (photos with all of
+  // them), a place replaces the place, a circle the circle. Albums and
+  // scrapbooks open their own pages.
   const go = (kind, item) => {
     close()
-    if (kind !== 'people' && kind !== 'places') {
+    if (!['people', 'places', 'groups'].includes(kind)) {
       const to = lookupHref(kind, item)
       if (to) navigate(to)
       return
     }
     const now = pathname === '/' ? fromQuery(search) : { ...NO_FILTERS }
+    // A place is a town, a state or a tagged spot: whichever, it replaces
+    // the place before it.
     const next = kind === 'places'
-      ? { ...now, city: item.city || '', state: item.state || '' }
-      : { ...now, people: now.people.includes(item.id) ? now.people : [...now.people, item.id] }
+      ? { ...now, city: item.city || '', state: item.state || '', spot: item.spot ? item.title : '' }
+      : kind === 'groups'
+        ? { ...now, circle: item.id }
+        : { ...now, people: now.people.includes(item.id) ? now.people : [...now.people, item.id] }
     navigate(`/?${toQuery(next)}`)
   }
 

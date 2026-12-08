@@ -48,7 +48,8 @@ const PARAMS = ''
  *                 archive never does but a filtered view easily can.
  */
 export function GalleryPage({
-  title = 'Gallery',
+  // The main gallery has no heading (it is the home page); views on it name themselves.
+  title = null,
   hero = null,
   params = PARAMS,
   emptyMessage,
@@ -209,7 +210,7 @@ export function GalleryPage({
     <div>
       {hero}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: hero ? '0 0 8px' : '4px 0 8px' }}>
-        {!hero && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
+        {!hero && title && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
         <FilterChips filters={filters} onChange={setFilters} />
         <div style={{ flex: 1 }} />
         {!selectionMode && selected.size === 0 && (
