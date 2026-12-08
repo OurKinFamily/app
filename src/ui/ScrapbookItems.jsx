@@ -91,6 +91,8 @@ const secondary = it => {
   const printed = printedPage(it.context_notes)
   return [
     printed && String(printed) !== String(it.page_number) ? `printed p. ${printed}` : null,
-    it.content_date, it.place_name,
+    // A date marked low-confidence is a guess; the tile doesn't print it as
+    // fact. The page's own details still show it, with how it was reached.
+    it.content_date_confidence === 'low' ? null : it.content_date, it.place_name,
   ].filter(Boolean).join(' · ')
 }
