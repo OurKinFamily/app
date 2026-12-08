@@ -109,6 +109,15 @@ export function PersonHero({ person, photos, isAdmin, onPickAvatar }) {
           <div style={{ fontSize: 16, opacity: 0.9, marginTop: 6 }}>&ldquo;{otherName(person)}&rdquo;</div>
         )}
 
+        {/* Their own hand, cut from a record. The hero is dark, so the white ink. */}
+        {person.signature_light && (
+          <img
+            src={mediaUrl(person.signature_light)}
+            alt={`${displayName(person)}’s signature`}
+            style={{ width: 300, maxWidth: '80%', marginTop: 8, opacity: 0.9, filter: 'drop-shadow(0 1px 6px rgba(0,0,0,.6))' }}
+          />
+        )}
+
         {facts && (
           <div style={{ fontSize: 14, opacity: 0.85, marginTop: 7 }}>{facts}</div>
         )}

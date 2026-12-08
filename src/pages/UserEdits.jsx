@@ -204,6 +204,7 @@ function Sentence({ c, count = 1, to }) {
       case 'fact_delete': return <>Removed “{c.after?.value}” from {who}’s life details</>
       case 'portrait': return <>Chose a new portrait for {who}</>
       case 'cover': return <>Chose a new cover photo for {who}</>
+      case 'signature': return <>Set {who}’s signature</>
       case 'in_photo': return <>Marked {who} as in a photo</>
       case 'undo': return <>Undid a change to {who}</>
       default: return <>Changed {who}</>
