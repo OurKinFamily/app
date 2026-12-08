@@ -3,6 +3,7 @@ import { Search, Star, Trash2, Share2, ArrowRight } from 'lucide-react'
 import { MediaTileDemo } from './MediaTileDemo'
 import { MediaDetailDemo } from './MediaDetailDemo'
 import { CollectionCardDemo } from './CollectionCardDemo'
+import { SearchMenuDemo } from './SearchMenuDemo'
 import { C } from '../ui/tokens'
 
 /**
@@ -129,6 +130,17 @@ export function ComponentsPage() {
                      fontSize: 16, color: C.text }}
           />
         </div>
+      </Section>
+
+      <Section
+        title="Search menu"
+        note="What drops out of the search field as you type: matches sorted by
+              kind, a few of each, People first. Real names and covers, frozen
+              rather than fetched; the real matching will live in the api.
+              Arrow keys walk straight down through every group. Advanced search
+              opens a placeholder dialog."
+      >
+        <SearchMenuDemo />
       </Section>
 
       <Section

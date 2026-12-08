@@ -126,8 +126,8 @@ export function Layout() {
         </span>
 
         {/* The search field is the centrepiece on a desktop — the single
-            strongest signal of the Photos look. It is only a placeholder for
-            now: the LLM search behind it was removed (2026-12-08) to make
+            strongest signal of the Photos look. It takes typing but does nothing
+            yet: the LLM search behind it was removed (2026-12-08) to make
             room for something else. Phones get nothing until it does. */}
         {!wide && <div style={{ marginLeft: 'auto' }} />}
 
@@ -142,12 +142,12 @@ export function Layout() {
         >
           <Search size={20} color={C.muted} />
           <input
-            disabled
+            type="search"
             placeholder="Search your archive"
-            title="Search is not available yet"
+            aria-label="Search your archive"
             style={{
               flex: 1, border: 0, outline: 0, background: 'transparent',
-              fontSize: 16, color: C.muted, cursor: 'not-allowed',
+              fontSize: 16, color: C.text,
             }}
           />
         </div>
