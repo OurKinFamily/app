@@ -12,7 +12,7 @@ import { getRelatives } from '../lib/api'
  * Returned as lookup functions rather than a built tree, so the outline can
  * recurse as deep as the records go without this knowing how deep that is.
  */
-export function useFamilyOutline(person, relatives, generations = 6) {
+export function useFamilyOutline(person, relatives, generations = 30) {
   const [ancestors, setAncestors] = useState(null)
   const [descendants, setDescendants] = useState({ forId: null, map: {} })
 

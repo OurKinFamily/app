@@ -26,8 +26,8 @@ import { C } from './tokens'
 
 // A family graph can contain a cycle — somebody recorded as their own ancestor
 // by a bad import — and a childrenOf that answers the same for every node
-// recurses until the stack gives out. Twelve is past any record here.
-const MAX_DEPTH = 12
+// recurses until the stack gives out. Thirty matches the api's cap and is past any record here.
+const MAX_DEPTH = 30
 
 const STEM = 14   // the rule from a person out to their parents' column
 

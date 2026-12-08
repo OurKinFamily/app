@@ -32,7 +32,7 @@ export function usePersonStats(personId) {
       // Ahnentafel pedigree. The walk stops as soon as a generation turns up
       // nothing, so asking for eight costs no more than asking for two on the
       // many people whose records run out at their grandparents.
-      fetch(`/api/people/${personId}/ancestors?generations=8`)
+      fetch(`/api/people/${personId}/ancestors?generations=30`)
         .then(r => (r.ok ? r.json() : null)),
     ]).then(([all, oldest, located, videos, collections, groups, pedigree]) => {
       if (!alive) return
