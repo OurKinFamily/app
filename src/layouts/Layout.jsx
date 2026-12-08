@@ -121,10 +121,23 @@ export function Layout() {
           <Menu size={22} />
         </button>
 
-        <span style={{ fontSize: 22, fontWeight: 400, letterSpacing: '-0.01em',
-                       marginRight: 8, marginLeft: 4 }}>
+        {/* The name takes you home to the gallery. It looks like plain text
+            until hovered; the padding is cancelled by negative margins so the
+            word sits exactly where it always did. */}
+        <Link
+          to="/"
+          aria-label="ourkin — go to the gallery"
+          onMouseEnter={e => { e.currentTarget.style.background = C.hover }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+          style={{
+            fontSize: 22, fontWeight: 400, letterSpacing: '-0.01em',
+            padding: '4px 10px', margin: '0 -2px 0 -6px', borderRadius: 8,
+            color: C.text, textDecoration: 'none', cursor: 'pointer',
+            background: 'transparent', transition: 'background 120ms',
+          }}
+        >
           ourkin
-        </span>
+        </Link>
 
         {/* The search field is the centrepiece on a desktop — the single
             strongest signal of the Photos look. Type and it drops a menu of
