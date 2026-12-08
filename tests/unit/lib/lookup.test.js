@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { lookup, lookupHref, flatRows, mapFocus } from '../../../src/lib/lookup'
+import { lookup, lookupHref, flatRows } from '../../../src/lib/lookup'
 import { mockFetch } from '../helpers'
 
 describe('lookup', () => {
@@ -29,8 +29,8 @@ describe('lookupHref', () => {
     ['albums', { id: 'a1' }, '/albums/a1'],
     ['scrapbooks', { id: 'c1', owner: 'p2' }, '/people/p2/scrapbook/c1'],
     ['groups', { id: 'g1' }, '/circles/g1'],
-    ['places', { lat: 30.27, lng: -97.74 }, '/places?lat=30.27&lng=-97.74&z=12'],
-    ['places', { lat: null, lng: null }, '/places'],
+    ['places', { city: 'Austin', state: 'TX' }, '/?city=Austin&state=TX'],
+    ['places', { city: null, state: 'TX' }, '/?state=TX'],
     ['something new', { id: 'x' }, null],
   ])('sends %s to the right page', (kind, item, href) => {
     expect(lookupHref(kind, item)).toBe(href)
@@ -46,19 +46,5 @@ describe('flatRows', () => {
     ]
     expect(flatRows(groups).map(([k, i]) => `${k}:${i.title}`))
       .toEqual(['people:A', 'people:B', 'albums:C'])
-  })
-})
-
-describe('mapFocus', () => {
-  it('reads the centre and zoom from the address', () => {
-    expect(mapFocus('?lat=30.27&lng=-97.74&z=9')).toEqual({ center: [30.27, -97.74], zoom: 9 })
-  })
-
-  it('zooms to a town when no zoom is given', () => {
-    expect(mapFocus('?lat=1&lng=2')).toEqual({ center: [1, 2], zoom: 12 })
-  })
-
-  it.each(['', '?lat=1', '?lat=x&lng=2'])('gives the usual map for %j', search => {
-    expect(mapFocus(search)).toBeNull()
   })
 })

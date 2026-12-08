@@ -7,7 +7,7 @@ const ANSWER = q => ({
   q,
   groups: [
     { key: 'people', total: 1, items: [{ id: 'p1', title: 'Austen S C Ward' }] },
-    { key: 'places', total: 1, items: [{ id: 'Austin, TX', title: 'Austin, TX', lat: 30.27, lng: -97.74 }] },
+    { key: 'places', total: 1, items: [{ id: 'Austin|TX', title: 'Austin, TX', city: 'Austin', state: 'TX' }] },
     { key: 'albums', total: 9, items: [{ id: 'a1', title: 'Austin, TX — April 2013' }] },
   ],
 })
@@ -66,7 +66,7 @@ describe('HeaderSearch', () => {
     expect(box).toHaveValue('')
   })
 
-  it('walks down with the arrow keys and opens a town on the map', async () => {
+  it('walks down with the arrow keys and opens a town in the gallery', async () => {
     const { box } = setupSearch()
     await typeInto(box, 'aust')
     fireEvent.keyDown(box, { key: 'ArrowDown' })
@@ -74,7 +74,7 @@ describe('HeaderSearch', () => {
     fireEvent.keyDown(box, { key: 'ArrowDown' })
     fireEvent.keyDown(box, { key: 'ArrowUp' })
     fireEvent.keyDown(box, { key: 'Enter' })
-    expect(screen.getByLabelText('where')).toHaveTextContent('/places?lat=30.27&lng=-97.74&z=12')
+    expect(screen.getByLabelText('where')).toHaveTextContent('/?city=Austin&state=TX')
   })
 
   it('opens a clicked match', async () => {

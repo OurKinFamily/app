@@ -21,6 +21,8 @@ export const NO_FILTERS = {
   faces: 'any',          // any | unassigned
   camera: '',            // exact camera_model
   hidden: 'hide',        // hide | show | only — needs CAN_VIEW_HIDDEN_PHOTOS
+  city: '',              // a town — set from the header search
+  state: '',             // two letters, "TX"; alone, a whole state
 }
 
 export const CONFIDENCE_CHOICES = [
@@ -37,6 +39,8 @@ export function activeCount(f) {
     // its own it narrows nothing, so counting it would show "1 active" for a
     // gallery showing everything.
     if (k === 'confidenceExact') return false
+    // A town and its state are one place, not two filters.
+    if (k === 'state' && f.city) return false
     return f[k] !== NO_FILTERS[k]
   }).length
 }
@@ -61,6 +65,8 @@ export function toQuery(f, base = '') {
   if (f.gps !== 'both') q.set('gps', f.gps)
   if (f.faces === 'unassigned') q.set('unassigned_faces', 'true')
   if (f.camera) q.set('camera_model', f.camera)
+  if (f.city) q.set('city', f.city)
+  if (f.state) q.set('state', f.state)
   if (f.hidden === 'show') q.set('include_hidden', 'true')
   if (f.hidden === 'only') q.set('only_hidden', 'true')
 

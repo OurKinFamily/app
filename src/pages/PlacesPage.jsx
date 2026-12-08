@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
 import { PhotoMap } from '../ui/PhotoMap'
 import { C } from '../ui/tokens'
 import { FamilyFilter } from '../ui/FamilyFilter'
 import { DEFAULT_FAMILY } from '../lib/familyFilters'
-import { mapFocus } from '../lib/lookup'
 
 const KEEP = 'v2-places-family'
 
@@ -18,10 +16,6 @@ const KEEP = 'v2-places-family'
 export function PlacesPage() {
   const [points, setPoints] = useState([])
   const [loading, setLoading] = useState(true)
-  // A town picked in the header search opens the map on it (?lat&lng&z).
-  // Leaflet only reads its centre once, so a new town remounts the map.
-  const { search } = useLocation()
-  const focus = mapFocus(search)
   // Family chips, like Scrapbooks and Biographies; remembered in this browser.
   const [family, setFamily] = useState(() => {
     try { return localStorage.getItem(KEEP) || DEFAULT_FAMILY } catch { return DEFAULT_FAMILY }
@@ -51,8 +45,6 @@ export function PlacesPage() {
       <div style={{ marginBottom: 12 }}><FamilyFilter value={family} onChange={f => { setLoading(true); setFamily(f) }} /></div>
 
       <PhotoMap
-        key={search}
-        focus={focus}
         points={points}
         loading={loading}
         height="calc(100vh - 150px)"

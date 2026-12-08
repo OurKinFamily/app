@@ -12,6 +12,8 @@ import { nextAfterRemoval } from '../lib/nextAfterRemoval'
 import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
 import { GalleryFilterPanel } from '../ui/GalleryFilterPanel'
+import { PlaceChip } from '../ui/PlaceChip'
+import { usePlaceFromUrl } from '../lib/placeFilter'
 import { NO_FILTERS, activeCount, toQuery } from '../ui/galleryFilters'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 
@@ -82,6 +84,7 @@ export function GalleryPage({
   // front of you. The route is a child of this one, so the page stays mounted
   // underneath and keeps its scroll position and its loaded months.
   const navigate = useNavigate()
+  usePlaceFromUrl(setFilters)   // a town or state from the header search
   const match = useMatch(`${basePath}/photo/*`)
   const openPath = match?.params['*'] || null
 
@@ -200,6 +203,7 @@ export function GalleryPage({
       {hero}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: hero ? '0 0 8px' : '4px 0 8px' }}>
         {!hero && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
+        <PlaceChip filters={filters} onClear={() => setFilters(f => ({ ...f, city: '', state: '' }))} />
         <div style={{ flex: 1 }} />
         {!selectionMode && selected.size === 0 && (
           <>

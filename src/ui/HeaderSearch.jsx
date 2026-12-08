@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
 import { SearchMenu } from './SearchMenu'
@@ -12,20 +13,36 @@ import { flatRows, lookup, lookupHref } from '../lib/lookup'
  * Asks after a short pause rather than on every key, and drops an answer that
  * arrives for words no longer in the box. "See all" asks again for more of
  * everything and shows just that kind; typing goes back to all of them.
+ *
+ * The menu is drawn at the top of the page (a portal on <body>), not inside
+ * the header: the header is its own stacking layer, and the map's panes sat
+ * on top of anything inside it. Out here it is the highest thing on any page.
  */
 
 const PAUSE_MS = 150
 const MORE = 20
+const ON_TOP = 3000   // above the map (≤1050), drawers and dialogs (1400)
 
 export function HeaderSearch() {
   const navigate = useNavigate()
   const input = useRef(null)
+  const pill = useRef(null)
+  const [at, setAt] = useState(null)           // where the pill is, for the menu
   const [query, setQuery] = useState('')
   const [answer, setAnswer] = useState(null)   // { q, groups } for the words in the box
   const [only, setOnly] = useState(null)       // a kind, after "See all"
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const [advanced, setAdvanced] = useState(false)
+
+  const measure = () => {
+    const r = pill.current?.getBoundingClientRect()
+    if (r) setAt({ top: r.bottom, left: r.left, width: r.width })
+  }
+  useEffect(() => {
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
 
   const q = query.trim()
   useEffect(() => {
@@ -44,7 +61,7 @@ export function HeaderSearch() {
   const rows = flatRows(groups)
   const showing = open && q.length >= 2 && fresh !== null
 
-  const type = v => { setQuery(v); setOnly(null); setActive(-1); setOpen(true) }
+  const type = v => { setQuery(v); setOnly(null); setActive(-1); setOpen(true); measure() }
 
   const go = (kind, item) => {
     const to = lookupHref(kind, item)
@@ -63,7 +80,7 @@ export function HeaderSearch() {
 
   return (
     <div style={{ position: 'relative', flex: 1, maxWidth: 720, marginLeft: 24 }}>
-      <div style={{
+      <div ref={pill} style={{
         display: 'flex', alignItems: 'center', gap: 12, height: 48, padding: '0 20px',
         background: showing ? C.bg : C.surface,
         borderRadius: showing ? '24px 24px 0 0' : 24,
@@ -74,7 +91,7 @@ export function HeaderSearch() {
           ref={input}
           value={query}
           onChange={e => type(e.target.value)}
-          onFocus={() => setOpen(true)}
+          onFocus={() => { setOpen(true); measure() }}
           onBlur={() => setOpen(false)}
           onKeyDown={onKey}
           placeholder="Search your archive"
@@ -90,15 +107,16 @@ export function HeaderSearch() {
           }}><X size={18} /></button>
         )}
       </div>
-      {showing && (
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 48, zIndex: 1300 }}>
+      {showing && at && createPortal(
+        <div style={{ position: 'fixed', top: at.top, left: at.left, width: at.width, zIndex: ON_TOP }}>
           <SearchMenu
             query={q} groups={groups} active={active} onActive={setActive}
             onPick={go}
             onSeeAll={kind => { setOnly(kind); setActive(-1) }}
             onAdvanced={() => { setOpen(false); setAdvanced(true) }}
           />
-        </div>
+        </div>,
+        document.body,
       )}
       {advanced && <AdvancedSearchDialog query={q} onClose={() => setAdvanced(false)} />}
     </div>
