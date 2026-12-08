@@ -114,7 +114,7 @@ function PhotoPanel({ paths, onOpenViewer, onClose }) {
   )
 }
 
-export function PhotoMap({ points, loading, height, badge }) {
+export function PhotoMap({ points, loading, height, badge, focus }) {
   const [panel, setPanel] = useState(null)
   // The cluster being looked through, and where in it. The map only ever has
   // paths, so the item MediaDetail wants is built here; it fetches the rest.
@@ -178,8 +178,8 @@ export function PhotoMap({ points, loading, height, badge }) {
       )}
 
       <MapContainer
-        center={[42.5, -71.2]}
-        zoom={7}
+        center={focus?.center ?? [42.5, -71.2]}
+        zoom={focus?.zoom ?? 7}
         style={{ width: '100%', height: '100%' }}
         zoomControl
       >

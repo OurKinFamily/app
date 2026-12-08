@@ -69,7 +69,7 @@ function GroupHeader({ kind, label, shown, total, onSeeAll }) {
       <Icon size={14} />
       <span style={{ flex: 1 }}>{label}</span>
       {total > shown && (
-        <button type="button" onClick={onSeeAll} style={{
+        <button type="button" onMouseDown={e => { e.preventDefault(); onSeeAll() }} style={{
           border: 0, background: 'transparent', cursor: 'pointer', padding: 0,
           fontSize: 12, fontWeight: 500, letterSpacing: 0, textTransform: 'none',
           color: C.activeText, display: 'inline-flex', alignItems: 'center', gap: 4,

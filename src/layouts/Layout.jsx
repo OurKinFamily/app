@@ -1,6 +1,6 @@
 import { useNavOpen } from './useNavOpen'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { LogOut, Menu, Search, Upload } from 'lucide-react'
+import { LogOut, Menu, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
 import { mediaUrl } from '../lib/media'
@@ -9,6 +9,7 @@ import { NAV } from './nav'
 import { logout } from '../lib/auth'
 import { flagsFor, visiblePages } from '../lib/pages'
 import { can } from '../lib/can'
+import { HeaderSearch } from '../ui/HeaderSearch'
 
 /**
  * v2 app shell — light, Google Photos in feel.
@@ -126,32 +127,11 @@ export function Layout() {
         </span>
 
         {/* The search field is the centrepiece on a desktop — the single
-            strongest signal of the Photos look. It takes typing but does nothing
-            yet: the LLM search behind it was removed (2026-12-08) to make
-            room for something else. Phones get nothing until it does. */}
+            strongest signal of the Photos look. Type and it drops a menu of
+            matches by kind (GET /lookup). Phones don't get it yet. */}
         {!wide && <div style={{ marginLeft: 'auto' }} />}
 
-        {wide && canSearch && (
-        <div
-          style={{
-            flex: 1, maxWidth: 720, marginLeft: 24,
-            display: 'flex', alignItems: 'center', gap: 12,
-            height: 48, padding: '0 20px',
-            background: C.surface, borderRadius: 24,
-          }}
-        >
-          <Search size={20} color={C.muted} />
-          <input
-            type="search"
-            placeholder="Search your archive"
-            aria-label="Search your archive"
-            style={{
-              flex: 1, border: 0, outline: 0, background: 'transparent',
-              fontSize: 16, color: C.text,
-            }}
-          />
-        </div>
-        )}
+        {wide && canSearch && <HeaderSearch />}
 
         {wide && <div style={{ flex: 1 }} />}
 
