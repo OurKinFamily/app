@@ -81,6 +81,21 @@ function GroupHeader({ kind, label, shown, total, onSeeAll }) {
   )
 }
 
+// A few photographs from the row — its person's, its town's, its album's —
+// small squares on the right, so a name arrives with a face to it.
+function Samples({ paths }) {
+  if (!paths?.length) return null
+  return (
+    <div style={{ display: 'flex', gap: 4, flex: 'none', marginLeft: 8 }}>
+      {paths.map(p => (
+        <img key={p} src={thumbUrl(p)} alt="" loading="lazy" style={{
+          width: 40, height: 40, borderRadius: 6, objectFit: 'cover', background: C.hover,
+        }} />
+      ))}
+    </div>
+  )
+}
+
 function Row({ kind, item, query, active, onPick, onHover }) {
   return (
     <div
@@ -112,6 +127,7 @@ function Row({ kind, item, query, active, onPick, onHover }) {
           </div>
         )}
       </div>
+      <Samples paths={item.samples} />
     </div>
   )
 }

@@ -8,7 +8,7 @@ const GROUPS = [
     { id: 'p2', title: 'Austin Troll', subtitle: '“Aussie”' },
   ] },
   { key: 'places', total: 1, items: [{ id: 'Austin, TX', title: 'Austin, TX', subtitle: '11 photos' }] },
-  { key: 'albums', total: 23, items: [{ id: 'a1', title: 'Austin, TX — April 2013', thumb: 'archive/x.jpg' }] },
+  { key: 'albums', total: 23, items: [{ id: 'a1', title: 'Austin, TX — April 2013', thumb: 'archive/x.jpg', samples: ['archive/s1.jpg', 'archive/s2.jpg'] }] },
   { key: 'groups', total: 0, items: [] },
 ]
 
@@ -75,5 +75,12 @@ describe('SearchMenu', () => {
     setupMenu({ query: 'xyzzy', groups: [] })
     expect(screen.getByText('Nothing in the archive matches “xyzzy”.')).toBeInTheDocument()
     expect(screen.getByText('Advanced search')).toBeInTheDocument()
+  })
+
+  it('puts a few of a row\'s photographs beside it', () => {
+    setupMenu()
+    const album = screen.getAllByRole('option')[3]
+    const srcs = [...album.querySelectorAll('img')].map(i => i.getAttribute('src'))
+    expect(srcs.filter(s => s.includes('/thumb/s'))).toHaveLength(2)
   })
 })

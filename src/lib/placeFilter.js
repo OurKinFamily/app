@@ -1,12 +1,9 @@
 /**
  * The gallery narrowed to a town or a state, as the header search hands it on.
  *
- * The address carries ?city=…&state=… (state alone for a whole state). The
- * page takes them into its filters and then drops them from the address, so
- * closing a photograph (history back) can't bring back a place you cleared.
+ * The address carries ?city=…&state=… (state alone for a whole state); the
+ * gallery reads its filters from the address (galleryFilters.fromQuery).
  */
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 
 const STATE_NAMES = {
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
@@ -35,23 +32,4 @@ export function placeHref({ city, state }) {
   if (city) q.set('city', city)
   if (state) q.set('state', state)
   return `/?${q}`
-}
-
-/** Take ?city / ?state from the address into the page's filters. */
-export function usePlaceFromUrl(setFilters) {
-  const { search } = useLocation()
-  const navigate = useNavigate()
-  const p = new URLSearchParams(search)
-  const city = p.get('city') || ''
-  const state = p.get('state') || ''
-  const asked = Boolean(city || state)
-  const [takenFrom, setTakenFrom] = useState(null)
-  if (asked && search !== takenFrom) {
-    setTakenFrom(search)
-    setFilters(f => ({ ...f, city, state }))
-  }
-  if (!asked && takenFrom !== null) setTakenFrom(null)
-  useEffect(() => {
-    if (asked) navigate({ search: '' }, { replace: true })
-  }, [asked, navigate])
 }

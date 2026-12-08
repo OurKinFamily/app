@@ -72,3 +72,28 @@ export function toQuery(f, base = '') {
 
   return q.toString()
 }
+
+const pick = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback)
+
+/**
+ * Query string -> filters: the inverse of toQuery, so the address can carry
+ * them. A gallery link then opens with its filters on, and a refresh keeps
+ * them. Anything unknown or malformed reads as "off".
+ */
+export function fromQuery(search) {
+  const q = new URLSearchParams(search)
+  const exact = q.get('confidence')
+  const levels = ['high', 'medium', 'low']
+  return {
+    ...NO_FILTERS,
+    confidence: pick(exact || q.get('min_confidence'), levels, 'all'),
+    confidenceExact: levels.includes(exact),
+    mediaType: pick(q.get('media_type'), ['photo', 'video'], 'all'),
+    gps: pick(q.get('gps'), ['has', 'none'], 'both'),
+    faces: q.get('unassigned_faces') === 'true' ? 'unassigned' : 'any',
+    camera: q.get('camera_model') || '',
+    hidden: q.get('only_hidden') === 'true' ? 'only' : q.get('include_hidden') === 'true' ? 'show' : 'hide',
+    city: q.get('city') || '',
+    state: q.get('state') || '',
+  }
+}
