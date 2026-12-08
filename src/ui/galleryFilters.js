@@ -27,6 +27,8 @@ export const NO_FILTERS = {
   spot: '',              // a hand-tagged spot, "Sandown house"
   circle: '',            // a circle's id; photos with ANY of its members
   place: '',             // a named place's id (Didi's house) — photos AT it
+  dateFrom: '',          // YYYY-MM-DD, included; '' = open
+  dateTo: '',            // YYYY-MM-DD, included; '' = open
 }
 
 export const CONFIDENCE_CHOICES = [
@@ -45,6 +47,8 @@ export function activeCount(f) {
     if (k === 'confidenceExact') return false
     // A town and its state are one place, not two filters.
     if (k === 'state' && f.city) return false
+    // A date range is one filter, however many ends it has.
+    if (k === 'dateTo' && f.dateFrom) return false
     if (k === 'people') return f.people.length > 0
     return f[k] !== NO_FILTERS[k]
   }).length
@@ -76,6 +80,8 @@ export function toQuery(f, base = '') {
   if (f.spot) q.set('spot', f.spot)
   if (f.circle) q.set('circle_id', f.circle)
   if (f.place) q.set('place', f.place)
+  if (f.dateFrom) q.set('date_from', f.dateFrom)
+  if (f.dateTo) q.set('date_to', f.dateTo)
   if (f.hidden === 'show') q.set('include_hidden', 'true')
   if (f.hidden === 'only') q.set('only_hidden', 'true')
 
@@ -83,6 +89,7 @@ export function toQuery(f, base = '') {
 }
 
 const pick = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback)
+const day = v => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '')
 
 /**
  * Query string -> filters: the inverse of toQuery, so the address can carry
@@ -108,5 +115,7 @@ export function fromQuery(search) {
     spot: q.get('spot') || '',
     circle: q.get('circle_id') || '',
     place: q.get('place') || '',
+    dateFrom: day(q.get('date_from')),
+    dateTo: day(q.get('date_to')),
   }
 }

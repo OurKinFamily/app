@@ -13,6 +13,7 @@ import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from '../ui/tokens'
 import { GalleryFilterPanel } from '../ui/GalleryFilterPanel'
 import { FilterChips } from '../ui/FilterChips'
+import { DateFilter } from '../ui/DateFilter'
 import { activeCount, fromQuery, toQuery } from '../ui/galleryFilters'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 
@@ -211,6 +212,7 @@ export function GalleryPage({
       {hero}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: hero ? '0 0 8px' : '4px 0 8px' }}>
         {!hero && title && <h1 style={{ fontSize: 22, fontWeight: 400, margin: 0 }}>{title}</h1>}
+        <DateFilter filters={filters} onChange={setFilters} />
         <FilterChips filters={filters} onChange={setFilters} />
         <div style={{ flex: 1 }} />
         {!selectionMode && selected.size === 0 && (
