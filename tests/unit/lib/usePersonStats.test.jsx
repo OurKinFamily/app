@@ -62,7 +62,7 @@ describe('usePersonStats', () => {
     renderHook(() => usePersonStats('p1'))
     await waitFor(() => expect(global.fetch).toHaveBeenCalled())
     const urls = global.fetch.mock.calls.map(c => String(c[0]))
-    expect(urls.some(u => u.includes('/ancestors?generations=8'))).toBe(true)
+    expect(urls.some(u => u.includes('/ancestors?generations=30'))).toBe(true)
   })
 
   it('counts faces the archive is unsure about, not only the confident ones', async () => {

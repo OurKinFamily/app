@@ -34,7 +34,7 @@ export function PersonFacts({ person, canEdit, onEdit }) {
   return (
     <section style={{ marginBottom: 28 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
-        <div style={{ flex: 1, minWidth: 0, maxWidth: '62ch' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           {alsoKnown && (
             <p style={{ fontSize: 12.5, color: C.muted, margin: '0 0 10px' }}>
               Also known as {alsoKnown}
@@ -124,11 +124,27 @@ export function PersonFactsForm({ person, onSaved, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} style={{ maxWidth: 640, marginBottom: 28 }}>
+    <form onSubmit={submit} style={{ marginBottom: 28 }}>
+      {/* Three columns, one row per idea: names, birth, passing; the longer
+          place fields span two (Stephen, 2026-12-08: use the full width). */}
       <div style={grid}>
         <Field label="Full name" required {...bind(form, set, 'name')} />
         <Field label="Known as" placeholder="Nickname" {...bind(form, set, 'known_as')} />
         <Field label="Maiden name" {...bind(form, set, 'maiden_name')} />
+        <Field label="Born" placeholder="YYYY or YYYY-MM-DD" {...bind(form, set, 'birth_date')} />
+        <Precision
+          label="Born, how precisely"
+          value={form.birth_date_precision}
+          onChange={set('birth_date_precision')}
+        />
+        <Field label="Birthplace" {...bind(form, set, 'birth_place')} />
+        <Field label="Passed" placeholder="YYYY or YYYY-MM-DD" {...bind(form, set, 'death_date')} />
+        <Precision
+          label="Passed, how precisely"
+          value={form.death_date_precision}
+          onChange={set('death_date_precision')}
+        />
+        <Field label="Last home" {...bind(form, set, 'death_place')} />
         {/* Sex — it's what "your daughter" vs "your son" is worked out from. */}
         <label style={{ display: 'block' }}>
           <span style={labelStyle}>Sex</span>
@@ -138,26 +154,11 @@ export function PersonFactsForm({ person, onSaved, onCancel }) {
             <option value="male">Male</option>
           </select>
         </label>
-        <Field label="Born" placeholder="YYYY or YYYY-MM-DD" {...bind(form, set, 'birth_date')} />
-        <Precision
-          label="Born, how precisely"
-          value={form.birth_date_precision}
-          onChange={set('birth_date_precision')}
-        />
-        <Field label="Birthplace" {...bind(form, set, 'birth_place')} />
-        <div />
-        <Field label="Passed" placeholder="YYYY or YYYY-MM-DD" {...bind(form, set, 'death_date')} />
-        <Precision
-          label="Passed, how precisely"
-          value={form.death_date_precision}
-          onChange={set('death_date_precision')}
-        />
-        <Field label="Last home" {...bind(form, set, 'death_place')} />
-        <Field label="Laid to rest" {...bind(form, set, 'burial_place')} />
+        <Field label="Laid to rest" span={2} {...bind(form, set, 'burial_place')} />
         <Field label="Arrived" placeholder="YYYY" {...bind(form, set, 'immigration_date')} />
-        <Field label="From / via" {...bind(form, set, 'immigration_place')} />
+        <Field label="From / via" span={2} {...bind(form, set, 'immigration_place')} />
         <Field label="Became citizen" placeholder="YYYY" {...bind(form, set, 'naturalization_date')} />
-        <Field label="Took citizenship in" {...bind(form, set, 'naturalization_place')} />
+        <Field label="Took citizenship in" span={2} {...bind(form, set, 'naturalization_place')} />
       </div>
 
       <label style={{ display: 'block', marginTop: 12 }}>
@@ -165,7 +166,7 @@ export function PersonFactsForm({ person, onSaved, onCancel }) {
         <textarea
           value={form.notes}
           onChange={set('notes')}
-          rows={4}
+          rows={7}
           style={{ ...input, height: 'auto', padding: '8px 10px', resize: 'vertical' }}
         />
       </label>
@@ -186,9 +187,9 @@ export function PersonFactsForm({ person, onSaved, onCancel }) {
 
 const bind = (form, set, key) => ({ value: form[key], onChange: set(key) })
 
-function Field({ label, required, ...rest }) {
+function Field({ label, required, span, ...rest }) {
   return (
-    <label style={{ display: 'block' }}>
+    <label style={{ display: 'block', gridColumn: span ? `span ${span}` : undefined }}>
       <span style={labelStyle}>{label}{required ? ' *' : ''}</span>
       <input required={required} style={input} {...rest} />
     </label>
@@ -209,7 +210,7 @@ function Precision({ label, value, onChange }) {
 
 const grid = {
   display: 'grid', gap: '12px 16px',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
 }
 const labelStyle = { display: 'block', fontSize: 11.5, color: C.muted, marginBottom: 3 }
 const input = {

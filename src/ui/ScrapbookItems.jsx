@@ -1,4 +1,5 @@
 import { C } from './tokens'
+import { printedPage } from '../lib/scrapbookPage'
 
 /**
  * The pages and papers inside a scrapbook.
@@ -34,8 +35,21 @@ export function ScrapbookItems({ items, onOpen }) {
           <span style={{
             display: 'block', aspectRatio: '1 / 1', borderRadius: 8,
             overflow: 'hidden', background: C.hover,
-            border: `1px solid ${C.border}`,
+            border: `1px solid ${C.border}`, position: 'relative',
           }}>
+            {/* The page number, readable at a glance, so a page can be found
+                by number while scrolling (Stephen, 2026-12-08). */}
+            {item.page_number != null && (
+              <span style={{
+                position: 'absolute', top: 6, left: 6, minWidth: 22, height: 20,
+                padding: '0 6px', borderRadius: 10, boxSizing: 'border-box',
+                background: 'rgba(32,33,36,0.78)', color: '#fff',
+                fontSize: 11.5, fontWeight: 600, lineHeight: '20px', textAlign: 'center',
+                fontVariantNumeric: 'tabular-nums',
+              }}>
+                {item.page_number}
+              </span>
+            )}
             {item.thumbnail_url && (
               <img
                 src={item.thumbnail_url}
@@ -71,5 +85,12 @@ const caption = it =>
   || it.collection_name
   || 'Untitled'
 
-const secondary = it =>
-  [it.content_date, it.place_name].filter(Boolean).join(' · ')
+// The printed page number leads when it differs from the scan's, since it's
+// the one you see on the page itself.
+const secondary = it => {
+  const printed = printedPage(it.context_notes)
+  return [
+    printed && String(printed) !== String(it.page_number) ? `printed p. ${printed}` : null,
+    it.content_date, it.place_name,
+  ].filter(Boolean).join(' · ')
+}

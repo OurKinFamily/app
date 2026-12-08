@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   X, CalendarDays, MapPin, Palette, HardDrive,
-  Users, Box, Sparkles, Image as ImageIcon,
+  Box, Sparkles, Image as ImageIcon,
 } from 'lucide-react'
 import { useCan, useIsAdmin } from '../contexts/MeContext'
 import { C } from './tokens'
 import { DescriptionField } from './DescriptionField'
 import { Row, SectionLabel } from './InfoPanelParts'
 import { PeopleSection } from './PeopleSection'
+import { ScrapbookPageInfo } from './ScrapbookPageInfo'
 import { Readiness } from './Readiness'
 import { ExposureSection } from './ExposureSection'
 import { PlaceMap } from './PlaceMap'
@@ -98,6 +99,9 @@ export function InfoPanel({
         width: wide ? 320 : '100%',
         height: wide ? '100%' : 'auto',
         overflowY: wide ? 'auto' : 'visible',
+        // Reserve the scrollbar's room up front, so it arriving later does not
+        // narrow the column and rewrap the description (see index.css).
+        scrollbarGutter: wide ? 'stable' : undefined,
         background: C.bg, color: C.text,
         borderLeft: wide ? `1px solid ${C.border}` : 'none',
         padding: '10px 16px 48px', boxSizing: 'border-box',
@@ -126,6 +130,9 @@ export function InfoPanel({
         canEdit={canEditCaption}
         onSave={text => onDescribe?.(item, text)}
       />
+
+      {/* A scanned page: its book, page, year, and the words on it. */}
+      <ScrapbookPageInfo heritage={d.heritage} />
 
       {canFaces && <PeopleSection
         detail={d}
@@ -270,12 +277,6 @@ export function InfoPanel({
       />
 
 
-
-      <Row
-        icon={Users}
-        primary={d.heritage?.collection}
-        secondary={d.heritage?.context?.type}
-      />
 
       {canInfo && (
         <>
