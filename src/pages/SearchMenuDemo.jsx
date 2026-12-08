@@ -81,7 +81,7 @@ export function SearchMenuDemo() {
             onChange={e => type(e.target.value)}
             onFocus={() => setOpen(true)}
             onKeyDown={onKey}
-            placeholder="Search your archive"
+            placeholder="Rummage through the attic…"
             aria-label="Search your archive"
             style={{ flex: 1, border: 0, outline: 0, background: 'transparent', fontSize: 16, color: C.text }}
           />

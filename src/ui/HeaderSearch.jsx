@@ -115,7 +115,7 @@ export function HeaderSearch() {
           onFocus={() => { setOpen(true); measure() }}
           onBlur={() => setOpen(false)}
           onKeyDown={onKey}
-          placeholder="Search your archive"
+          placeholder="Rummage through the attic…"
           aria-label="Search your archive"
           aria-expanded={showing}
           role="combobox"

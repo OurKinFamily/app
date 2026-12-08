@@ -125,7 +125,7 @@ export function ComponentsPage() {
         >
           <Search size={20} color={C.muted} />
           <input
-            placeholder="Search your archive"
+            placeholder="Rummage through the attic…"
             style={{ flex: 1, border: 0, outline: 0, background: 'transparent',
                      fontSize: 16, color: C.text }}
           />

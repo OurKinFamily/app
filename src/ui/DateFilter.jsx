@@ -16,12 +16,22 @@ const MODES = [
   { key: 'after', label: 'After' },
 ]
 
+// A whole day the browser and the api agree on. The date box will hand over
+// a six-digit year ("202612-03-01") while one is still being typed; Date
+// cannot hold it and toISOString throws, so anything else counts as blank.
+const real = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && !Number.isNaN(Date.parse(`${iso}T12:00:00Z`))
+const shift = (iso, days) => {
+  if (!real(iso)) return ''
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
 // "Before Mar 1" means up to the day before; the api's ends are inclusive.
-const dayBefore = iso => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10) }
-const dayAfter = iso => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10) }
+const dayBefore = iso => shift(iso, -1)
+const dayAfter = iso => shift(iso, 1)
 
-const fmt = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US',
-  { month: 'short', day: 'numeric', year: 'numeric' })
+const fmt = iso => (real(iso) ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-US',
+  { month: 'short', day: 'numeric', year: 'numeric' }) : iso)
 const yearOf = (from, to) => {
   const y = from?.slice(0, 4)
   return from === `${y}-01-01` && to === `${y}-12-31` ? y : null
@@ -68,9 +78,9 @@ function DateMenu({ from, to, onApply, onClose }) {
 
   const result = () => {
     if (mode === 'year') return /^\d{4}$/.test(year) ? [`${year}-01-01`, `${year}-12-31`] : null
-    if (mode === 'before') return b ? ['', dayBefore(b)] : null
-    if (mode === 'after') return a ? [dayAfter(a), ''] : null
-    if (!a || !b) return null
+    if (mode === 'before') return real(b) ? ['', dayBefore(b)] : null
+    if (mode === 'after') return real(a) ? [dayAfter(a), ''] : null
+    if (!real(a) || !real(b)) return null
     return a <= b ? [a, b] : [b, a]
   }
   const ready = result()
