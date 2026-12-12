@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest'
-import { isVideo, mediaUrl, thumbUrl, mediumUrl, MEDIA_VERSION } from '../../../src/lib/media'
+import { isAudio, isVideo, mediaUrl, thumbUrl, mediumUrl, MEDIA_VERSION } from '../../../src/lib/media'
+
+describe('isAudio', () => {
+  it.each(['read-aloud.mp3', 'A7.FLAC', 'interview.wav', 'proxy.m4a', 'tape.ogg', 'clip.aac'])(
+    'returns true for %s',
+    p => expect(isAudio(p)).toBe(true)
+  )
+  it.each(['clip.mp4', 'scan.jpg', 'weirdfile', null, undefined])(
+    'returns false for %s',
+    p => expect(isAudio(p)).toBe(false)
+  )
+})
 
 describe('isVideo', () => {
   it.each(['clip.mp4', 'movie.MOV', 'reel.AVI', 'capture.mkv', 'clip.webm', 'phone.m4v', 'gopro.mts'])(

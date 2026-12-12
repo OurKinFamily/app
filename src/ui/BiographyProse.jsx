@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
-import { isVideo, mediaUrl, thumbUrl } from '../lib/media'
+import { isAudio, isVideo, mediaUrl, thumbUrl } from '../lib/media'
 import { C } from './tokens'
 import { useCan } from '../contexts/MeContext'
 
@@ -32,9 +32,21 @@ export function BiographyProse({ markdown }) {
   }, [viewing])
 
   const canPlay = useCan('CAN_PLAY_VIDEOS')
+  const canListen = useCan('CAN_PLAY_AUDIO')
 
   const components = {
     img({ src, alt }) {
+      // A recording written into a life, e.g. his own words read aloud:
+      // a plain player with the caption under it. Readers who may not play
+      // recordings get the caption alone, never a player that would only fail.
+      if (isAudio(src)) {
+        return (
+          <figure style={figure}>
+            {canListen && <audio controls preload="metadata" src={mediaUrl(src)} style={{ width: '100%' }} />}
+            {alt && <figcaption style={caption}>{alt}</figcaption>}
+          </figure>
+        )
+      }
       if (isVideo(src)) {
         return (
           <figure style={figure}>

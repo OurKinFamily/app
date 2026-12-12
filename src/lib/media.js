@@ -1,4 +1,5 @@
 const VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm', 'm4v', 'mts', 'mpg', 'mpeg'])
+const AUDIO_EXTS = new Set(['mp3', 'm4a', 'wav', 'flac', 'ogg', 'aac'])
 
 // Bump when thumbs/medium/proxies are regenerated and you need to invalidate
 // browser caches. The server sends `Cache-Control: immutable, max-age=1w`, so
@@ -32,6 +33,11 @@ function v(url) {
 
 export function isVideo(path) {
   return VIDEO_EXTS.has(path?.split('.').pop()?.toLowerCase())
+}
+
+/** A sound recording, by extension -- the api's AUDIO_EXTS, kept in step. */
+export function isAudio(path) {
+  return AUDIO_EXTS.has(path?.split('.').pop()?.toLowerCase())
 }
 
 export function mediaUrl(path) {
