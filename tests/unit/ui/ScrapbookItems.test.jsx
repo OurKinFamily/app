@@ -20,4 +20,14 @@ describe('ScrapbookItems', () => {
     expect(screen.queryByText(/2023-10-02/)).not.toBeInTheDocument()
     expect(screen.getByText('Plaistow')).toBeInTheDocument()
   })
+
+  it('marks a taped song with who sings lead', () => {
+    setupItems([{ path: 'A7.flac', context_subject: '634-5789', vocals: 'Jimmy' }])
+    expect(screen.getByText('🎤 Jimmy')).toBeInTheDocument()
+  })
+
+  it('shows no singer chip on a track nobody is credited for', () => {
+    setupItems([{ path: 'A6.flac', context_subject: 'Something You Got' }])
+    expect(screen.queryByText(/🎤/)).not.toBeInTheDocument()
+  })
 })

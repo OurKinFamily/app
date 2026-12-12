@@ -50,6 +50,17 @@ export function ScrapbookItems({ items, onOpen }) {
                 {item.page_number}
               </span>
             )}
+            {/* Who sings lead on a taped song (Cassette Wall), e.g. "🎤 Jimmy". */}
+            {item.vocals && (
+              <span style={{
+                position: 'absolute', bottom: 6, left: 6, zIndex: 1,
+                height: 20, padding: '0 8px', borderRadius: 10, boxSizing: 'border-box',
+                background: 'rgba(176,58,46,0.92)', color: '#fff',
+                fontSize: 11.5, fontWeight: 600, lineHeight: '20px', whiteSpace: 'nowrap',
+              }}>
+                🎤 {item.vocals}
+              </span>
+            )}
             {item.thumbnail_url && (
               <img
                 src={item.thumbnail_url}
