@@ -24,11 +24,23 @@ npm run build     # production build
 # loading". The port lives in vite.config.js.
 ```
 
+## Depth
+
+Current reference: the docs site (`../docs/`, `python3 ../docs/build.py`, open
+`../docs/site/index.html`) — pages **App** (`components/app-deep.md`),
+**Gallery & viewer** (`components/app-gallery.md`) and **Accounts, permissions
+& undo** (`components/auth-and-history.md`). Update them when the app changes.
+
 ## Stack
 
-- Vite + React
-- Tailwind CSS
+- React 19, Vite 8, React Router 7
+- Tailwind CSS 4 — `src/index.css` has `@source not "../tests";`. Without it the
+  Tailwind Vite plugin full-reloads the page whenever *any* scanned file changes,
+  tests included, wiping in-flight state.
 - shadcn/ui (components added as needed)
+- **Light theme** (since the 2026-09 reskin). The old dark app is gone. The
+  design-system page is `/design/components` (+ `/design/grid`); its examples
+  use frozen fixtures so demos don't shift when data changes.
 
 ## Structure
 
@@ -55,14 +67,36 @@ Everything is at the root. The reskin used to live under `/v2`, and before it
 the app was split across `/gallery` and `/manage` — all three shapes redirect,
 so old bookmarks still land (`src/App.jsx`, `MOVED` and `Moved`).
 
-Who sees what mirrors the route guards, and the rail hides what a person
-cannot reach:
+**Who sees what — entitlements, not roles.** Identity is the session cookie;
+`MeContext` loads `/auth/me`, which returns the user's effective entitlements
+(`CAN_*` flags). With a session:
 
-| | Who |
-|---|---|
-| People, biographies, albums, favourites, scrapbook, search | anybody signed in |
-| The gallery, places, upload | `can_see_gallery` — owner + Cayce |
-| Faces, circles, suggestions, admin, design | admins |
+- `Layout` gates every page by **one `CAN_OPEN_*` flag per sidebar entry**
+  (sub-pages follow their parent) and the rail shows only what's open. Gotcha:
+  the flag is derived from the sidebar label, so **renaming a nav item creates a
+  new, ungranted flag** — add the catalogue row/migration in the api.
+- Individual routes and controls check finer flags with `<Can flag="…">` /
+  `can(me, KEY)` (`src/lib/can.js`) and per-area `use*Permissions` hooks — e.g.
+  the gallery needs `CAN_VIEW_PHOTOS`, places `CAN_VIEW_MAP`, upload
+  `CAN_UPLOAD`. Default deny. Never check a role name.
+- `GalleryOnly` / `AdminOnly` / `isAdmin` / `can_see_gallery` are the
+  pre-session (email-list) rules. They only apply when there's no session (local
+  dev without a users DB); with a session they pass through to the entitlement
+  gate. Don't build new features on them.
+- Hiding is a courtesy; the api refuses anyway.
+- Photo editing (rotate/crop/tone/repair/upload/delete) also needs
+  `me.can_edit_media`, which is false on staging/prod (`/photos` is mounted
+  read-only). It only works against the local dev api.
+
+Main routes (`src/App.jsx`): gallery `/` (`/photo/*` lightbox), `/people/:id`
+(overview, biography, circles, timeline, ancestry, scrapbook, travel,
+favorites), `/biographies`, `/scrapbook`, `/family`, `/albums[/:id]`,
+`/together/:id`, `/favorites`, `/places`, `/upload`, `/faces/*`, `/circles`,
+`/suggestions`, `/admin/{overview,analytics,health,mosaic,jobs,trash,hidden,users,roles}`,
+`/auth/*` sign-in pages, `/design/*`.
+
+**Local dev hits real data.** The dev api (`:8000`) reads and writes the one
+live graph and users DB. There's no sandbox.
 
 ## API
 
@@ -77,7 +111,8 @@ No hardcoded URLs in components — everything through `src/lib/api.js`.
 The fix is locked in; the test ratchet keeps it that way.
 
 **New UI features / iterative design work:** DO NOT jump straight to
-writing tests. Land the working UI, let Stephen look at it, iterate
+writing tests. Work in small slices: build one visible piece, end with
+numbered click-by-click steps to test it at http://localhost:5173, let Stephen look at it, iterate
 (layout, copy, colour, behaviour) until he confirms he likes it, *then*
 write tests against the stabilised shape. Writing tests in the same
 turn as a first-pass UI burns cycles because the tests get rewritten
