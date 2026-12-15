@@ -56,6 +56,7 @@ export function AlbumHeader({ album, selecting, onEdit, onDelete, onSetKind }) {
               <ConfirmPopover
                 message={`Delete “${album.name}”? The photographs stay in the archive.`}
                 confirmLabel="Delete album"
+                align="right"
                 onCancel={() => setConfirming(false)}
                 onConfirm={onDelete}
               />
