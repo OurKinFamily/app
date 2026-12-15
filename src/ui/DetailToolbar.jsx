@@ -67,10 +67,10 @@ export function DetailToolbar({
             </Action>
           )}
           {onRestore && !item.is_video && (
-            // Repair: scratch and dust removal, for scanned prints of a size
+            // Scratch removal and color, for scanned prints of a size
             // the graphics card can hold. `repair` (from the photo's detail)
             // says whether it can run here and, if not, why.
-            <Action label="Repair" onClick={onRestore}
+            <Action label="Repair, sharpen or colorize" onClick={onRestore}
                     disabled={repair && !repair.ok ? repair.reason : undefined}>
               <Sparkles size={17} />
             </Action>

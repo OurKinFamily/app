@@ -172,7 +172,7 @@ export function GalleryPage({
   const {
     redate, relocate, assignFace, createPerson, dismissFace, unassignFace, rejectGuess,
     rotate, crop, tone, describe, remove, download, backToOriginal, setHidden,
-    restorePreview, restoreDiscard, restoreApply,
+    restoreApply, showVersion,
   } = useMediaActions({
     openPath,
     close: useCallback(() => setOpen(null), [setOpen]),
@@ -320,9 +320,7 @@ export function GalleryPage({
           onBackToOriginal={backToOriginal}
           onCrop={crop}
           onTone={tone}
-          onRestorePreview={restorePreview}
-          onRestoreDiscard={restoreDiscard}
-          onRestoreApply={restoreApply}
+          onRestoreApply={restoreApply} onShowVersion={showVersion}
           onDescribe={describe}
           onDownload={download}
           onAddToAlbum={item => setAlbumFor([item.path])}

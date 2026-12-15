@@ -1,129 +1,197 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
+import { discardVersions, findMarks, restoreStatus, startRestore } from '../../../src/lib/restoreApi'
 import { useRestoreFlow } from '../../../src/lib/useRestoreFlow'
 
-const ITEM = { path: 'archive/1951/x.jpg' }
-const PREVIEW = { preview: '__restore/x.png', width: 900, height: 700 }
+vi.mock('../../../src/lib/restoreApi')
+
+const ITEM = { path: 'archive/1951/x.jpg', width: 1000, height: 700 }
+const NONE = { state: 'none', versions: [] }
+const RUNNING = { state: 'running', versions: [] }
+const DONE = { state: 'done', versions: [{ name: 'repaired', url: '/r' }] }
+const FOUND = { damage_url: '/d', faces_url: '/f' }
 
 function setup(over = {}) {
-  const handlers = {
-    item: ITEM,
-    onRestorePreview: vi.fn().mockResolvedValue(PREVIEW),
-    onRestoreDiscard: vi.fn().mockResolvedValue(undefined),
-    onRestoreApply: vi.fn().mockResolvedValue(undefined),
-    onDone: vi.fn(),
-    ...over,
-  }
-  return { ...handlers, ...renderHook(() => useRestoreFlow(handlers)) }
+  const props = { item: ITEM, year: '1951', onRestoreApply: vi.fn().mockResolvedValue(), onDone: vi.fn(), ...over }
+  const hook = renderHook(() => useRestoreFlow(props))
+  const run = (name, ...args) => act(async () => { await hook.result.current[name](...args) })
+  return { ...props, ...hook, run, now: () => hook.result.current }
 }
+const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.resetAllMocks()
+  restoreStatus.mockResolvedValue(NONE)
+  findMarks.mockResolvedValue(FOUND)
+  startRestore.mockResolvedValue(RUNNING)
+  discardVersions.mockResolvedValue(null)
+})
+afterEach(() => vi.useRealTimers())
 
 describe('useRestoreFlow', () => {
-  describe('making a preview', () => {
-    it('holds the result rather than writing anything', async () => {
+  describe('opening', () => {
+    it('asks what to do, with the year filled in', async () => {
       const s = setup()
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.result).toEqual(PREVIEW)
-      expect(s.onRestoreApply).not.toHaveBeenCalled()
+      await s.run('open')
+      expect(s.now().step).toBe('ask')
+      expect(s.now().job).toEqual({ steps: ['repair', 'color'], colors: '1951' })
     })
 
-    it('clears any previous complaint when trying again', async () => {
-      const onRestorePreview = vi.fn()
-        .mockRejectedValueOnce(new Error('boom'))
-        .mockResolvedValueOnce(PREVIEW)
-      const s = setup({ onRestorePreview })
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toBeTruthy()
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toBeNull()
-      expect(s.result.current.result).toEqual(PREVIEW)
+    it('leaves the colors empty when the year isn’t known', async () => {
+      const s = setup({ year: undefined })
+      await s.run('open')
+      expect(s.now().job.colors).toBe('')
+    })
+
+    it.each([['still being made', RUNNING], ['nobody decided on', DONE]])('picks up versions %s', async (_, earlier) => {
+      restoreStatus.mockResolvedValue(earlier)
+      const s = setup()
+      await s.run('open')
+      expect(s.now().step).toBe('results')
+      expect(s.now().status).toEqual(earlier)
     })
   })
 
-  describe('when the restoration fails', () => {
-    // The pipeline's own words, tidied where they are known to be cryptic.
-    it('explains an out-of-memory plainly, and that it can be tried again', async () => {
-      const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error('CUDA out of memory')) })
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toMatch(/too large or too detailed/)
-      expect(s.result.current.error).toMatch(/try again later/)
-    })
-
-    it('explains an empty result the same way', async () => {
-      const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error('no output file')) })
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toMatch(/too large or too detailed/)
-    })
-
-    it('passes anything else along as it came', async () => {
-      const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error('script not found')) })
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toBe('script not found')
-    })
-
-    it('says something when the failure carries no words at all', async () => {
-      const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error()) })
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.error).toBe('The repair didn’t work.')
-    })
-
-    it('leaves no half-preview behind', async () => {
-      const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error('x')) })
-      await act(async () => { await s.result.current.start() })
-      expect(s.result.current.result).toBeNull()
-      expect(s.result.current.busy).toBe(false)
-    })
-
-    it('can be dismissed', async () => {
-      const s = setup({ onRestorePreview: vi.fn().mockRejectedValue(new Error('x')) })
-      await act(async () => { await s.result.current.start() })
-      await act(async () => { s.result.current.dismissError() })
-      expect(s.result.current.error).toBeNull()
-    })
-  })
-
-  describe('throwing the preview away', () => {
-    // The original was never touched, so there is nothing to undo.
-    it('drops it and tells the server to clean up', async () => {
+  describe('checking before it starts', () => {
+    it.each([
+      [['repair', 'color'], { damage: true, faces: false }, 'mark'],
+      [['repair', 'sharpen'], { damage: true, faces: true }, 'mark'],
+      [['sharpen'], { damage: false, faces: true }, 'protect'],
+    ])('for %j looks for %j', async (steps, looking, step) => {
       const s = setup()
-      await act(async () => { await s.result.current.start() })
-      await act(async () => { await s.result.current.discard() })
-      expect(s.result.current.result).toBeNull()
-      expect(s.onRestoreDiscard).toHaveBeenCalledWith(ITEM)
+      await s.run('choose', { steps, colors: '' })
+      expect(findMarks).toHaveBeenCalledWith(ITEM, looking)
+      expect(s.now().step).toBe(step)
+      expect(s.now().found).toEqual(FOUND)
+      expect(startRestore).not.toHaveBeenCalled()
     })
 
-    it('copes when there is nothing to clean up on the server', async () => {
-      const s = setup({ onRestoreDiscard: undefined })
-      await act(async () => { await s.result.current.start() })
-      await act(async () => { await s.result.current.discard() })
-      expect(s.result.current.result).toBeNull()
-    })
-  })
-
-  describe('keeping it', () => {
-    it('writes it over the photograph and closes the preview', async () => {
+    it('goes straight to work when only adding color', async () => {
       const s = setup()
-      await act(async () => { await s.result.current.start() })
-      await act(async () => { await s.result.current.keep() })
-      expect(s.onRestoreApply).toHaveBeenCalledWith(ITEM)
-      expect(s.result.current.result).toBeNull()
-      expect(s.onDone).toHaveBeenCalled()
+      await s.run('choose', { steps: ['color'], colors: '1951' })
+      expect(findMarks).not.toHaveBeenCalled()
+      expect(startRestore).toHaveBeenCalledWith(ITEM, { steps: ['color'], colors: '1951' })
+      expect(s.now().step).toBe('results')
     })
 
-    it('keeps the preview when writing it fails', async () => {
-      const s = setup({ onRestoreApply: vi.fn().mockRejectedValue(new Error('read-only')) })
-      await act(async () => { await s.result.current.start() })
-      await act(async () => {
-        await expect(s.result.current.keep()).rejects.toThrow('read-only')
+    it('goes back to the question when looking fails', async () => {
+      findMarks.mockRejectedValue(new Error('not installed'))
+      const s = setup()
+      await s.run('choose', { steps: ['repair'], colors: '' })
+      expect(s.now().step).toBe('ask')
+      expect(s.now().error).toBe('not installed')
+      await s.run('back')
+      expect(s.now().error).toBeNull()
+    })
+
+    it('starts once the damage is checked', async () => {
+      const s = setup()
+      await s.run('choose', { steps: ['repair'], colors: '' })
+      await s.run('useMarks', 'data:marks')
+      expect(startRestore).toHaveBeenCalledWith(ITEM, { steps: ['repair'], colors: '', marks: 'data:marks' })
+    })
+
+    // The one mistake sharpening must not make is redrawing a face.
+    it('never sharpens before the faces are checked', async () => {
+      const s = setup()
+      await s.run('choose', { steps: ['repair', 'sharpen'], colors: '' })
+      await s.run('useMarks', 'data:marks')
+      expect(s.now().step).toBe('protect')
+      expect(startRestore).not.toHaveBeenCalled()
+      await s.run('useProtect', 'data:faces')
+      expect(startRestore).toHaveBeenCalledWith(ITEM, {
+        steps: ['repair', 'sharpen'], colors: '', marks: 'data:marks', protect: 'data:faces',
       })
-      expect(s.result.current.result).toEqual(PREVIEW)
-      expect(s.result.current.busy).toBe(false)
+    })
+
+    it.each([
+      ['a large scan', { ...ITEM, height: 2501 }, true],
+      ['a smaller one', { ...ITEM, width: 2500 }, false],
+      ['one of unknown size', { path: 'x' }, false],
+      ['no photo', undefined, false],
+    ])('knows whether %s is too large to sharpen', (_, item, tooLarge) => {
+      expect(setup({ item }).now().tooLarge).toBe(tooLarge)
+    })
+  })
+
+  describe('while it works', () => {
+    it('keeps asking until it is finished', async () => {
+      const s = setup()
+      await s.run('choose', { steps: ['color'], colors: '' })
+      expect(s.now().running).toBe(true)
+      restoreStatus.mockResolvedValueOnce({ ...RUNNING }).mockResolvedValueOnce(DONE)
+      await tick()
+      expect(s.now().running).toBe(true)
+      await tick()
+      expect(s.now().running).toBe(false)
+      expect(s.now().status).toEqual(DONE)
+      await tick()
+      expect(restoreStatus).toHaveBeenCalledTimes(2)
+    })
+
+    it('asks again after a missed answer', async () => {
+      const s = setup()
+      await s.run('choose', { steps: ['color'], colors: '' })
+      restoreStatus.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(DONE)
+      await tick()
+      expect(s.now().error).toBeNull()
+      await tick()
+      expect(s.now().status).toEqual(DONE)
+    })
+
+    it.each([['an answer', p => p.resolve(DONE)], ['a failure', p => p.reject(new Error('late'))]])(
+      'ignores %s that arrives after leaving', async (_, settle) => {
+        const s = setup()
+        await s.run('choose', { steps: ['color'], colors: '' })
+        const late = {}
+        restoreStatus.mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(late, { resolve, reject })))
+        await tick()
+        await s.run('close')
+        await act(async () => { settle(late) })
+        expect(s.now().status).toBeNull()
+      })
+  })
+
+  describe('deciding', () => {
+    it('makes more in color without starting over', async () => {
+      const s = setup()
+      await s.run('choose', { steps: ['color'], colors: 'green sofa' })
+      await s.run('more')
+      expect(startRestore).toHaveBeenLastCalledWith(ITEM, { steps: ['color'], colors: 'green sofa', more: true })
+    })
+
+    it('keeps one, at the contrast chosen', async () => {
+      const s = setup()
+      await s.run('open')
+      await s.run('keep', 'sharpened', 75)
+      expect(s.onRestoreApply).toHaveBeenCalledWith(ITEM, 'sharpened', 75)
+      expect(s.onDone).toHaveBeenCalled()
+      expect(s.now().step).toBeNull()
     })
 
     it('copes when nobody is listening for the finish', async () => {
       const s = setup({ onDone: undefined })
-      await act(async () => { await s.result.current.start() })
-      await act(async () => { await s.result.current.keep() })
-      expect(s.result.current.result).toBeNull()
+      await s.run('keep', 'repaired', 50)
+      expect(s.now().error).toBeNull()
+    })
+
+    it('leaves the versions there when keeping one fails', async () => {
+      restoreStatus.mockResolvedValue(DONE)
+      const s = setup({ onRestoreApply: vi.fn().mockRejectedValue(new Error('read-only')) })
+      await s.run('open')
+      await s.run('keep', 'repaired', 50)
+      expect(s.now().step).toBe('results')
+      expect(s.now().error).toBe('read-only')
+      expect(s.now().busy).toBe(false)
+    })
+
+    it('throws them all away', async () => {
+      const s = setup()
+      await s.run('open')
+      await s.run('close')
+      expect(discardVersions).toHaveBeenCalledWith(ITEM)
+      expect(s.now().step).toBeNull()
     })
   })
 })

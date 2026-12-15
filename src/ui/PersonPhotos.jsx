@@ -238,9 +238,7 @@ export function PersonPhotos({ personId }) {
           onBackToOriginal={actions.backToOriginal}
           onCrop={actions.crop}
           onTone={actions.tone}
-          onRestorePreview={actions.restorePreview}
-          onRestoreDiscard={actions.restoreDiscard}
-          onRestoreApply={actions.restoreApply}
+          onRestoreApply={actions.restoreApply} onShowVersion={actions.showVersion}
           onDescribe={actions.describe}
           onDownload={actions.download}
           onDelete={actions.remove}
