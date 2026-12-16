@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { act, render } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 import { ScrollToTop } from '../../../src/components/ScrollToTop'
 
 function setScrollY(y) {
@@ -75,6 +75,67 @@ describe('ScrollToTop', () => {
       window.scrollTo.mockClear()
       renderAtRoute(path)
       expect(window.scrollTo).not.toHaveBeenCalled()
+    })
+  })
+
+  // Opening a photograph changes the address, but the page is still there
+  // underneath. Scrolling it to the top loaded newer months above the reader
+  // and closing dropped them thousands of pixels from where they had been.
+  describe('opening and closing a photograph', () => {
+    let go
+    function Nav() { go = useNavigate(); return <ScrollToTop /> }
+    beforeEach(() => vi.stubGlobal('requestAnimationFrame', fn => fn()))
+    const at = route => {
+      render(<MemoryRouter initialEntries={[route]}><Nav /></MemoryRouter>)
+      window.scrollTo.mockClear()
+    }
+    const tile = (path, top) => {
+      const el = document.createElement('div')
+      el.setAttribute('data-media-path', path)
+      el.getBoundingClientRect = () => ({ top, bottom: top + 200 })
+      el.scrollIntoView = vi.fn()
+      document.body.append(el)
+      return el
+    }
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      document.querySelectorAll('[data-media-path]').forEach(el => el.remove())
+    })
+
+    it.each(['/', '/albums/a1'])('leaves %s where it was, both ways', page => {
+      at(page)
+      act(() => go(`${page === '/' ? '' : page}/photo/archive/a.jpg`))
+      act(() => go(page))
+      expect(window.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('does not move when the photograph is already in view', () => {
+      const el = tile('archive/a.jpg', 300)
+      at('/photo/archive/a.jpg')
+      act(() => go('/'))
+      expect(el.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['below', 5000], ['above', -900],
+    ])('brings the last photograph seen into view when it is %s', (_, top) => {
+      const el = tile('archive/my photo.jpg', top)
+      at('/photo/archive/a.jpg')
+      act(() => go('/photo/archive/my%20photo.jpg'))
+      expect(el.scrollIntoView).not.toHaveBeenCalled()
+      act(() => go('/'))
+      expect(el.scrollIntoView).toHaveBeenCalledWith({ block: 'center' })
+    })
+
+    it('copes with a bare % in a filename, and a tile that is gone', () => {
+      at('/photo/archive/100%.jpg')
+      expect(() => act(() => go('/'))).not.toThrow()
+    })
+
+    it('still starts a different page at the top', () => {
+      at('/photo/archive/a.jpg')
+      act(() => go('/people/p9'))
+      expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
     })
   })
 })
