@@ -5,6 +5,7 @@ const CHECK_EVERY_MS = 1500
 const SHARPEN_MAX_SIDE = 2500   // as the API: larger scans would come out softer
 
 const NOTHING_YET = { steps: ['repair', 'color'], colors: '' }
+const NO_HOLE = { steps: ['fill'], text: '' }
 
 /**
  * Repair, sharpen and colorize, one step at a time:
@@ -13,6 +14,7 @@ const NOTHING_YET = { steps: ['repair', 'color'], colors: '' }
  *   finding  looking for damage and faces (a few seconds)
  *   mark     correct the marks by hand: the detector mistakes pins for dust
  *   protect  see which faces sharpening leaves alone, and add any it missed
+ *   hole     or, from the paintbrush: mark what is missing, and say what it was
  *   results  versions arrive one by one; keep one, or none
  *
  * Nothing is written to the photograph until a version is kept. A restoration
@@ -60,16 +62,32 @@ export function useRestoreFlow({ item, year = '', onRestoreApply, onDone }) {
     return () => { current = false; clearTimeout(timer) }
   }, [running, status, item])
 
+  // Versions nobody decided on, from before a reload: pick up there.
+  const pickUp = useCallback(async () => {
+    const earlier = await restoreStatus(item)
+    if (earlier.state !== 'running' && !earlier.versions.length) return false
+    setStatus(earlier)
+    setStep('results')
+    return true
+  }, [item])
+
   const open = useCallback(() => attempt(async () => {
     setJob({ ...NOTHING_YET, colors: year })
     setStep('ask')
-    // Versions nobody decided on, from before a reload: pick up there.
-    const earlier = await restoreStatus(item)
-    if (earlier.state === 'running' || earlier.versions.length) {
-      setStatus(earlier)
-      setStep('results')
-    }
-  }), [attempt, item, year])
+    await pickUp()
+  }), [attempt, pickUp, year])
+
+  // Faces are found first, so the brush can't mark one.
+  const toHole = useCallback(async () => {
+    setFound(await findMarks(item, { damage: false, faces: true, tight: true }))
+    setStep('hole')
+  }, [item])
+  const openFill = useCallback(() => attempt(async () => {
+    setJob(NO_HOLE)
+    setStatus(null)
+    setStep('finding')
+    if (!await pickUp()) await toHole()
+  }), [attempt, pickUp, toHole])
 
   const run = useCallback(details => attempt(async () => {
     setStatus(await startRestore(item, details))
@@ -94,7 +112,20 @@ export function useRestoreFlow({ item, year = '', onRestoreApply, onDone }) {
     return setStep('protect')
   }, [job, run])
   const useProtect = useCallback(protect => run({ ...job, protect }), [job, run])
-  const more = useCallback(() => run({ steps: ['color'], colors: job.colors, more: true }), [job, run])
+  const useHole = useCallback((marks, text) => {
+    const next = { steps: ['fill'], text, marks }
+    setJob(next)
+    return run(next)
+  }, [run])
+  const remark = useCallback(async () => {
+    setStep('finding')
+    if (!await attempt(toHole)) setStep('results')
+  }, [attempt, toHole])
+
+  // Told by the versions, not the job: after a reload the job isn't known.
+  const filling = job.steps[0] === 'fill' || !!status?.versions.some(v => v.name.startsWith('filled'))
+  const more = useCallback(() => run(filling ? { steps: ['fill'], more: true }
+    : { steps: ['color'], colors: job.colors, more: true }), [filling, job, run])
   const back = useCallback(() => { setError(null); setStep('ask') }, [])
 
   const close = useCallback(() => attempt(async () => {
@@ -102,6 +133,9 @@ export function useRestoreFlow({ item, year = '', onRestoreApply, onDone }) {
     setStep(null)
     setStatus(null)
   }), [attempt, item])
+
+  // Back to the versions, if the marks were only being changed.
+  const leaveHole = useCallback(() => (status?.versions.length ? setStep('results') : close()), [status, close])
 
   const keep = useCallback((version, contrast) => attempt(async () => {
     await onRestoreApply(item, version, contrast)
@@ -113,7 +147,8 @@ export function useRestoreFlow({ item, year = '', onRestoreApply, onDone }) {
   const tooLarge = Math.max(item?.width ?? 0, item?.height ?? 0) > SHARPEN_MAX_SIDE
 
   return {
-    step, job, found, tooLarge, status, running, busy, error,
-    open, choose, useMarks, useProtect, more, back, close, keep,
+    step, job, found, tooLarge, status, running, busy, error, filling,
+    open, openFill, choose, useMarks, useProtect, useHole, remark: job.marks && filling ? remark : undefined,
+    more, back, leaveHole, close, keep,
   }
 }

@@ -16,6 +16,11 @@ describe('restoreApi', () => {
     expect(global.fetch).toHaveBeenCalledWith(`${ADDRESS}/detect${PATH}&damage=true&faces=false`, { method: 'POST' })
   })
 
+  it('can ask for faces without a margin', async () => {
+    await findMarks(ITEM, { damage: false, faces: true, tight: true })
+    expect(global.fetch.mock.lastCall[0]).toBe(`${ADDRESS}/detect${PATH}&damage=false&faces=true&tight=true`)
+  })
+
   it('asks how far it is', async () => {
     expect(await restoreStatus(ITEM)).toEqual({ state: 'none' })
     expect(global.fetch.mock.lastCall[0]).toBe(ADDRESS + PATH)

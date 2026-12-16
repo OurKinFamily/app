@@ -138,6 +138,7 @@ export function MediaDetail({
     rotate: may.rotate ? onRotate && turn.open : undefined,
     startCrop: may.crop ? () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) } : undefined,
     restore: may.repair ? onRestoreApply && restore.open : undefined,
+    fill: may.repair ? onRestoreApply && restore.openFill : undefined,
     tone: may.tone ? onTone && tone.open : undefined,
     crop: may.crop ? afterChange(onCrop) : undefined,
     remove: may.remove ? onDelete : undefined,
@@ -202,7 +203,7 @@ export function MediaDetail({
             onAddToAlbum={onAddToAlbum}
             onRotate={edits.rotate}
             onStartCrop={edits.startCrop}
-            onRestore={edits.restore}
+            onRestore={edits.restore} onFill={edits.fill}
             repair={detailData?.repair} hidden={detailData?.hidden} onHide={shown.onHide}
             onTone={edits.tone}
             onCrop={edits.crop}

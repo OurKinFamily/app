@@ -1,8 +1,9 @@
 import { DamageBrush } from './DamageBrush'
+import { HoleBrush } from './HoleBrush'
 import { RestoreDialog } from './RestoreDialog'
 import { RestoreResults } from './RestoreResults'
 import { ScanningPhoto } from './ScanningPhoto'
-import { note, sheet } from './restoreSheet'
+import { complaint, note, pill, sheet } from './restoreSheet'
 
 /** ['repair', 'sharpen', 'colorize'] → "Repair, sharpen and colorize" */
 function sentence(words) {
@@ -10,7 +11,7 @@ function sentence(words) {
   return text[0].toUpperCase() + text.slice(1)
 }
 
-/** Whichever step of repairing, sharpening and colorizing is on — lib/useRestoreFlow. */
+/** Whichever step of repairing, sharpening, colorizing or filling is on — lib/useRestoreFlow. */
 export function RestoreFlow({ flow, before }) {
   const { step, job, busy, error } = flow
   if (step === 'ask') {
@@ -25,7 +26,12 @@ export function RestoreFlow({ flow, before }) {
           {/* The same size as on the next screen, so it stays put. */}
           <ScanningPhoto src={before} maxHeight="calc(100dvh - 190px)" />
         </div>
-        <div style={{ height: 80 }} />
+        <div style={{ height: 80, display: 'grid', gap: 12, justifyItems: 'center' }}>
+          {error && <>
+            <p role="alert" style={complaint}>{error}</p>
+            <button type="button" onClick={flow.close} style={pill()}>Close</button>
+          </>}
+        </div>
       </div>
     )
   }
@@ -42,8 +48,13 @@ export function RestoreFlow({ flow, before }) {
                         next={sentence(next)} nextIfEmpty={sentence(next)}
                         onUse={flow.useProtect} onBack={flow.back} />
   }
+  if (step === 'hole') {
+    return <HoleBrush src={before} facesUrl={flow.found.faces_url} initial={job} busy={busy} error={error}
+                      onUse={flow.useHole} onBack={flow.leaveHole} />
+  }
   if (step === 'results') {
-    return <RestoreResults before={before} status={flow.status} color={job.steps.includes('color')} running={flow.running}
+    const more = flow.filling ? 'Make 3 more' : job.steps.includes('color') ? 'Make 3 more in color' : null
+    return <RestoreResults before={before} status={flow.status} more={more} onRemark={flow.remark} running={flow.running}
                            busy={busy} error={error}
                            onKeep={flow.keep} onMore={flow.more} onNone={flow.close} />
   }
