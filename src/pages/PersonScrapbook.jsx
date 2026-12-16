@@ -229,9 +229,7 @@ function Viewer({ viewing, onClose, onStep }) {
         onBackToOriginal={actions.backToOriginal}
         onCrop={actions.crop}
         onTone={actions.tone}
-        onRestorePreview={actions.restorePreview}
-        onRestoreDiscard={actions.restoreDiscard}
-        onRestoreApply={actions.restoreApply}
+        onRestoreApply={actions.restoreApply} onShowVersion={actions.showVersion}
         onDownload={actions.download}
         onAddToAlbum={it => setAlbumFor([it.path])}
         hasPrev={index > 0}

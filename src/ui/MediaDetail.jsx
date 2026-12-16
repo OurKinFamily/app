@@ -5,8 +5,10 @@ import { Edges } from './DetailControls'
 import { FaceBoxes } from './FaceBoxes'
 import { C } from './tokens'
 import { CropOverlay } from './CropOverlay'
-import { RestorePreview } from './RestorePreview'
+import { RestoreFlow } from './RestoreFlow'
 import { HiddenBadge, OriginalToggle } from './OriginalToggle'
+import { usePhotoVersions } from '../lib/usePhotoVersions'
+import { VersionSwitch } from './VersionSwitch'
 import { ToneEditor } from './ToneEditor'
 import { useEditFlow } from '../lib/useEditFlow'
 import { applyCrop } from '../lib/applyCrop'
@@ -50,7 +52,7 @@ export function MediaDetail({
   favourited = false,
   onToggleFavourite,
   onRotate, onCrop, onTone, onBackToOriginal,
-  onRestorePreview, onRestoreDiscard, onRestoreApply,
+  onRestoreApply, onShowVersion,
   onDownload, onDelete, onHide,
   onAddToAlbum,
   onShowInfo,
@@ -107,10 +109,13 @@ export function MediaDetail({
   const [showOriginal, setShowOriginal] = useState(false)
   const tone = useEditFlow(afterChange(onTone), item)
   const originalUrl = detailData?.original_url
+  // Once there are repaired or color versions, they take the toggle's place.
+  const kept = usePhotoVersions(item, detailData)
 
   const restore = useRestoreFlow({
-    item, onRestorePreview, onRestoreDiscard, onRestoreApply,
-    onDone: () => setRevision(r => r + 1),
+    item, onRestoreApply,
+    year: String(detailData?.timestamp?.value ?? detailData?.timestamp ?? '').slice(0, 4),
+    onDone: () => { kept.reset(); setRevision(r => r + 1) },
   })
 
   const faces = facesFrom(detailData)
@@ -118,7 +123,9 @@ export function MediaDetail({
     onAssignFace, onCreatePerson, onUnassignFace, onDismissFace, onRejectGuess,
     onDescribe, onRedate, onRelocate, onHide,
   })
-  useLightboxKeys({ onClose, onPrev, onNext, hasPrev, hasNext })
+  // Not while versions are being chosen: an arrow would change the photograph
+  // underneath, and Escape would close the lot.
+  useLightboxKeys(restore.step ? {} : { onClose, onPrev, onNext, hasPrev, hasNext })
 
   useScrollLock()
 
@@ -133,7 +140,7 @@ export function MediaDetail({
   const edits = {
     rotate: may.rotate ? afterChange(onRotate) : undefined,
     startCrop: may.crop ? () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) } : undefined,
-    restore: may.repair ? onRestorePreview && restore.start : undefined,
+    restore: may.repair ? onRestoreApply && restore.open : undefined,
     tone: may.tone ? onTone && tone.open : undefined,
     crop: may.crop ? afterChange(onCrop) : undefined,
     remove: may.remove ? onDelete : undefined,
@@ -145,7 +152,7 @@ export function MediaDetail({
       style={{
         // Above page content and anything Leaflet puts on a map (its controls
         // sit at 1000), below the dialogs this very component opens —
-        // AlbumPicker at 1300, ToneEditor and RestorePreview at 1400. It was
+        // AlbumPicker at 1300, ToneEditor and RestoreFlow at 1400. It was
         // 100 for a long time, which only worked because nothing else was on
         // screen when a lightbox opened; on the map it lost to the tiles.
         position: 'fixed', inset: 0, zIndex: 1100,
@@ -225,7 +232,7 @@ export function MediaDetail({
       ) : (
         <img
           ref={imgRef}
-          src={(showOriginal && originalUrl) || bust(item.url, item.version)}
+          src={kept.url || (showOriginal && originalUrl) || bust(item.url, item.version)}
           alt={describeMedia(item)}
           style={{
             maxWidth: '100%', maxHeight: '100%',
@@ -239,18 +246,7 @@ export function MediaDetail({
         />
       )}
 
-        {(restore.result || restore.busy || restore.error) && (
-        <RestorePreview
-          before={bust(item.url, item.version)}
-          after={restore.result?.preview_url}
-          pending={restore.busy && !restore.result}
-          error={restore.error}
-          onDismissError={restore.dismissError}
-          busy={restore.busy}
-          onDiscard={restore.discard}
-          onKeep={restore.keep}
-        />
-      )}
+      <RestoreFlow flow={restore} before={bust(item.url, item.version)} />
 
       {tone.open_ && (
         <ToneEditor
@@ -278,7 +274,14 @@ export function MediaDetail({
         {/* Over the photograph, inside the same box, so the coordinates line
             up without any extra offset maths. */}
         {!crop && detailData?.hidden && <HiddenBadge />}
-        {originalUrl && !crop && <OriginalToggle
+        {kept.versions && !crop && <VersionSwitch
+          key={item.path}
+          versions={kept.versions} viewing={kept.viewing} onView={kept.view}
+          onUse={may.repair && onShowVersion ? afterChange(async name => {
+            await onShowVersion(item, name); kept.reset()
+          }) : undefined}
+        />}
+        {originalUrl && !kept.versions && !crop && <OriginalToggle
           showing={showOriginal}
           onToggle={() => setShowOriginal(v => !v)}
           onUseOriginal={edits.original && afterChange(async () => {
@@ -287,7 +290,7 @@ export function MediaDetail({
         />}
 
         {/* Not over the original: the boxes belong to the edited picture. */}
-        {!crop && canFaces && !showOriginal && <FaceBoxes
+        {!crop && canFaces && !showOriginal && !kept.url && <FaceBoxes
           imgRef={imgRef}
           faces={faces}
           hovered={hoveredFace}

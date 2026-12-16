@@ -142,33 +142,26 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     onVersion(item.path, { version, width, height, aspect: width / height })
   }, [onVersion])
 
-  // Restoration is three steps, and the middle one is a person looking at it.
-  const restorePreview = useCallback(async item => {
-    const res = await fetch(
-      `/api/gallery/media/restore?path=${encodeURIComponent(item.path)}`,
-      { method: 'POST' },
-    )
+  // Making the versions to choose from is lib/restoreApi.js; this keeps one.
+  const restoreApply = useCallback(async (item, choice, contrast = 50) => {
+    const q = new URLSearchParams({ path: item.path, choice, contrast })
+    const res = await fetch(`/api/gallery/media/restore/apply?${q}`, { method: 'POST' })
     if (!res.ok) {
-      // The reason matters here: "out of memory" and "no such file" call for
-      // completely different things from the reader, and a spinner that
-      // simply stops tells them neither.
       const body = await res.json().catch(() => null)
-      throw new Error(body?.detail || `The restoration failed (${res.status}).`)
+      throw new Error(body?.detail || `It couldn’t be saved (${res.status}).`)
     }
-    return res.json()
-  }, [])
+    const { version, width, height } = await res.json()
+    onVersion(item.path, { version, width, height, aspect: width / height })
+  }, [onVersion])
 
-  const restoreDiscard = useCallback(async item => {
-    await fetch(`/api/gallery/media/restore?path=${encodeURIComponent(item.path)}`,
-      { method: 'DELETE' })
-  }, [])
-
-  const restoreApply = useCallback(async item => {
-    const res = await fetch(
-      `/api/gallery/media/restore/apply?path=${encodeURIComponent(item.path)}`,
-      { method: 'POST' },
-    )
-    if (!res.ok) throw new Error(`${res.status}`)
+  // Which kept version (original, repaired, color) is the photo everywhere.
+  const showVersion = useCallback(async (item, name) => {
+    const q = new URLSearchParams({ path: item.path, version: name })
+    const res = await fetch(`/api/gallery/media/show?${q}`, { method: 'POST' })
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      throw new Error(body?.detail || `That didn’t work (${res.status}).`)
+    }
     const { version, width, height } = await res.json()
     onVersion(item.path, { version, width, height, aspect: width / height })
   }, [onVersion])
@@ -222,6 +215,6 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     redate, relocate, assignFace, createPerson, dismissFace, unassignFace,
     rejectGuess,
     rotate, crop, tone, describe, remove, download, backToOriginal, setHidden,
-    restorePreview, restoreDiscard, restoreApply,
+    restoreApply, showVersion,
   }
 }

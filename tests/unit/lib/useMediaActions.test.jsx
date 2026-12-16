@@ -255,6 +255,7 @@ describe('useMediaActions', () => {
     it.each([
       ['tone', s => s.tone(ITEM, { shadows: 0, midtones: 0, highlights: 0 })],
       ['restoreApply', s => s.restoreApply(ITEM)],
+      ['showVersion', s => s.showVersion(ITEM, 'color')],
     ])('says so when %s is refused', async (_, run) => {
       global.fetch = vi.fn(() => refused(500))
       const s = setup()
@@ -264,39 +265,29 @@ describe('useMediaActions', () => {
     })
   })
 
-  describe('restoring', () => {
-    it('hands back the preview without writing anything', async () => {
-      global.fetch = vi.fn(() => ok({ preview: '__restore/a.png' }))
+  describe('repaired, sharpened and color versions', () => {
+    it.each([
+      ['keeps one at the contrast chosen', s => s.restoreApply(ITEM, 'color2', 75), 'restore/apply', { choice: 'color2', contrast: '75' }],
+      ['keeps one as it was previewed', s => s.restoreApply(ITEM, 'repaired'), 'restore/apply', { choice: 'repaired', contrast: '50' }],
+      ['shows a kept one everywhere', s => s.showVersion(ITEM, 'original'), 'media/show', { version: 'original' }],
+    ])('%s', async (_, run, address, sent) => {
       const s = setup()
-      let preview
-      await act(async () => { preview = await s.result.current.restorePreview(ITEM) })
-      expect(preview).toEqual({ preview: '__restore/a.png' })
+      await act(async () => { await run(s.result.current) })
+      const url = new URL(lastCall()[0], 'http://x')
+      expect(url.pathname).toContain(address)
+      expect(Object.fromEntries(url.searchParams)).toEqual({ path: ITEM.path, ...sent })
+      expect(s.onVersion).toHaveBeenCalled()
+    })
+
+    // "Busy" and "not there any more" call for different things from the reader.
+    it.each([
+      ['restoreApply', s => s.restoreApply(ITEM, 'color1')],
+      ['showVersion', s => s.showVersion(ITEM, 'color')],
+    ])('passes the server’s own reason along from %s', async (_, run) => {
+      global.fetch = vi.fn(() => refused(404, { detail: 'It isn’t there any more.' }))
+      const s = setup()
+      await act(async () => { await expect(run(s.result.current)).rejects.toThrow('It isn’t there any more.') })
       expect(s.onVersion).not.toHaveBeenCalled()
-    })
-
-    // "Out of memory" and "no such file" call for completely different things
-    // from the reader, and a spinner that simply stops tells them neither.
-    it('passes the server’s own reason along', async () => {
-      global.fetch = vi.fn(() => refused(500, { detail: 'CUDA out of memory' }))
-      const s = setup()
-      await act(async () => {
-        await expect(s.result.current.restorePreview(ITEM)).rejects.toThrow('CUDA out of memory')
-      })
-    })
-
-    it('says something when the refusal has no reason in it', async () => {
-      global.fetch = vi.fn(() => refused(502))
-      const s = setup()
-      await act(async () => {
-        await expect(s.result.current.restorePreview(ITEM)).rejects.toThrow('502')
-      })
-    })
-
-    it('throws the preview away on request', async () => {
-      const s = setup()
-      await act(async () => { await s.result.current.restoreDiscard(ITEM) })
-      expect(lastCall()[1].method).toBe('DELETE')
-      expect(String(lastCall()[0])).toContain('/restore')
     })
   })
 

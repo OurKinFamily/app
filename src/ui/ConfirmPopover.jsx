@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { C } from './tokens'
+import { usePinnedPopup } from './usePinnedPopup'
 
 /**
  * "Are you sure?" — in place, not in a modal.
@@ -11,7 +13,12 @@ import { C } from './tokens'
  * Deliberately asymmetric: Cancel is the plain, wide, focused option and the
  * destructive one is smaller and coloured. Escape and a click outside both
  * cancel. Nothing here is a habit worth building muscle memory for.
+ *
+ * Drawn in document.body, so a parent that clips its overflow (the album
+ * hero does) cannot cut it off — see usePinnedPopup.
  */
+const WIDTH = 262  // 236 of content + padding + border, as it always was
+
 export function ConfirmPopover({
   message,
   detail,
@@ -21,6 +28,7 @@ export function ConfirmPopover({
   align = 'left',
 }) {
   const ref = useRef(null)
+  const { anchor, at } = usePinnedPopup(align, WIDTH)
 
   useEffect(() => {
     const onKey = e => {
@@ -40,16 +48,19 @@ export function ConfirmPopover({
   }, [onCancel])
 
   return (
+    <>
+    {anchor}
+    {at && createPortal(
     <div
       ref={ref}
       role="dialog"
       aria-label={message}
       style={{
-        position: 'absolute', top: '100%', [align]: 0,
+        position: 'fixed', top: at.top, left: at.left,
         // Above Leaflet, which stamps z-index 400+ on its map panes and 1000
-        // on its controls — the place map was covering the bottom of this.
-        zIndex: 1200,
-        marginTop: 6, width: 236, padding: 12,
+        // on its controls, and above modals (1400) now it lives in document.body.
+        zIndex: 1500,
+        marginTop: 6, width: WIDTH, padding: 12, boxSizing: 'border-box',
         background: C.bg, color: C.text,
         border: `1px solid ${C.border}`, borderRadius: 8,
         boxShadow: '0 8px 24px rgba(0,0,0,.18)',
@@ -86,6 +97,9 @@ export function ConfirmPopover({
           {confirmLabel}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
+    )}
+    </>
   )
 }

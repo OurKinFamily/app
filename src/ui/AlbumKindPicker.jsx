@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { C } from './tokens'
 import { kindBadge } from '../lib/albumKind'
@@ -26,7 +27,26 @@ const KINDS = ['holiday', 'trip', 'journey', 'birthday', 'big_day',
 
 export function AlbumKindPicker({ kind, onChange, canEdit = true }) {
   const [open, setOpen] = useState(false)
+  const [at, setAt] = useState(null)
+  const buttonRef = useRef(null)
   const current = kindBadge(kind)
+
+  // The list lives in document.body, not under the button: the album hero
+  // clips its overflow, and a list inside it was cut off at the hero's edge
+  // and scrolled the hero to show the rest. So it is placed by the button's
+  // position on screen, and shuts if the page moves under it.
+  useEffect(() => {
+    if (!open) return
+    const r = buttonRef.current.getBoundingClientRect()
+    setAt({ top: r.bottom + 6, left: r.left })
+    const close = () => setOpen(false)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open])
 
   if (!canEdit) {
     return <Badge badge={current} />
@@ -35,6 +55,7 @@ export function AlbumKindPicker({ kind, onChange, canEdit = true }) {
   return (
     <span style={{ position: 'relative', display: 'inline-flex' }}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-haspopup="listbox"
@@ -50,7 +71,7 @@ export function AlbumKindPicker({ kind, onChange, canEdit = true }) {
         <ChevronDown size={13} color={C.muted} />
       </button>
 
-      {open && (
+      {open && at && createPortal(
         <>
           {/* Catches the next click anywhere else. Without it the only way to
               dismiss the list is to pick something, which makes opening it by
@@ -67,7 +88,7 @@ export function AlbumKindPicker({ kind, onChange, canEdit = true }) {
           <ul
             role="listbox"
             style={{
-              position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 41,
+              position: 'fixed', top: at.top, left: at.left, zIndex: 41,
               margin: 0, padding: 6, listStyle: 'none', minWidth: 150,
               background: C.bg, border: `1px solid ${C.border}`,
               borderRadius: 10, boxShadow: '0 6px 20px rgba(0,0,0,.12)',
@@ -99,7 +120,8 @@ export function AlbumKindPicker({ kind, onChange, canEdit = true }) {
               )
             })}
           </ul>
-        </>
+        </>,
+        document.body,
       )}
     </span>
   )

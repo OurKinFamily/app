@@ -1,61 +1,119 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { discardVersions, findMarks, restoreStatus, startRestore } from './restoreApi'
+
+const CHECK_EVERY_MS = 1500
+const SHARPEN_MAX_SIDE = 2500   // as the API: larger scans would come out softer
+
+const NOTHING_YET = { steps: ['repair', 'color'], colors: '' }
 
 /**
- * Run the restoration, look at it, then decide.
+ * Repair, sharpen and colorize, one step at a time:
  *
- * The middle step is the point. A restoration is a machine's opinion about
- * what a photograph used to look like — usually a good one, and "usually" is
- * why nothing is written until somebody says so.
+ *   ask      what should be done?
+ *   finding  looking for damage and faces (a few seconds)
+ *   mark     correct the marks by hand: the detector mistakes pins for dust
+ *   protect  see which faces sharpening leaves alone, and add any it missed
+ *   results  versions arrive one by one; keep one, or none
  *
- * Discarding costs only the fifteen seconds it took: the original was never
- * touched, so there is nothing to undo.
+ * Nothing is written to the photograph until a version is kept. A restoration
+ * is a machine's opinion about what a photograph used to look like — usually a
+ * good one, and "usually" is why somebody looks first.
  */
-export function useRestoreFlow({
-  item, onRestorePreview, onRestoreDiscard, onRestoreApply, onDone,
-}) {
-  const [result, setResult] = useState(null)
+export function useRestoreFlow({ item, year = '', onRestoreApply, onDone }) {
+  const [step, setStep] = useState(null)
+  const [job, setJob] = useState(NOTHING_YET)
+  const [found, setFound] = useState(null)
+  const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
-  const start = useCallback(async () => {
+  const running = step === 'results' && status?.state === 'running'
+
+  const attempt = useCallback(async work => {
     setBusy(true)
     setError(null)
+    let failure = null
     try {
-      setResult(await onRestorePreview(item))
+      await work()
     } catch (e) {
-      setResult(null)
-      setError(readable(e.message))
-    } finally {
-      setBusy(false)
+      failure = e.message
     }
-  }, [item, onRestorePreview])
+    setError(failure)
+    setBusy(false)
+    return failure === null
+  }, [])
 
-  const dismissError = useCallback(() => setError(null), [])
+  // Keep asking while it works. Each answer is a new object, which is what
+  // schedules the next question.
+  useEffect(() => {
+    if (!running) return undefined
+    let current = true
+    const timer = setTimeout(async () => {
+      try {
+        const next = await restoreStatus(item)
+        if (current) setStatus(next)
+      } catch {
+        // A missed answer isn't a failed job: ask again.
+        if (current) setStatus(s => ({ ...s }))
+      }
+    }, CHECK_EVERY_MS)
+    return () => { current = false; clearTimeout(timer) }
+  }, [running, status, item])
 
-  const discard = useCallback(async () => {
-    setResult(null)
-    await onRestoreDiscard?.(item)
-  }, [item, onRestoreDiscard])
-
-  const keep = useCallback(async () => {
-    setBusy(true)
-    try {
-      await onRestoreApply(item)
-      setResult(null)
-      onDone?.()
-    } finally {
-      setBusy(false)
+  const open = useCallback(() => attempt(async () => {
+    setJob({ ...NOTHING_YET, colors: year })
+    setStep('ask')
+    // Versions nobody decided on, from before a reload: pick up there.
+    const earlier = await restoreStatus(item)
+    if (earlier.state === 'running' || earlier.versions.length) {
+      setStatus(earlier)
+      setStep('results')
     }
-  }, [item, onRestoreApply, onDone])
+  }), [attempt, item, year])
 
-  return { result, busy, error, start, discard, keep, dismissError }
-}
+  const run = useCallback(details => attempt(async () => {
+    setStatus(await startRestore(item, details))
+    setStep('results')
+  }), [attempt, item])
 
-/** The pipeline's own words, tidied where they are known to be cryptic. */
-function readable(message = '') {
-  if (/out of memory|no output|produced no/i.test(message)) {
-    return 'It may be too large or too detailed for the repair model, or the '
-      + 'graphics card was busy with something else. You can try again later.'
+  const choose = useCallback(async choice => {
+    setJob(choice)
+    const damage = choice.steps.includes('repair')
+    const faces = choice.steps.includes('sharpen')
+    if (!damage && !faces) return run(choice)
+    setStep('finding')
+    const ok = await attempt(async () => setFound(await findMarks(item, { damage, faces })))
+    setStep(!ok ? 'ask' : damage ? 'mark' : 'protect')
+    return ok
+  }, [attempt, item, run])
+
+  const useMarks = useCallback(marks => {
+    const next = { ...job, marks }
+    if (!job.steps.includes('sharpen')) return run(next)
+    setJob(next)
+    return setStep('protect')
+  }, [job, run])
+  const useProtect = useCallback(protect => run({ ...job, protect }), [job, run])
+  const more = useCallback(() => run({ steps: ['color'], colors: job.colors, more: true }), [job, run])
+  const back = useCallback(() => { setError(null); setStep('ask') }, [])
+
+  const close = useCallback(() => attempt(async () => {
+    await discardVersions(item)
+    setStep(null)
+    setStatus(null)
+  }), [attempt, item])
+
+  const keep = useCallback((version, contrast) => attempt(async () => {
+    await onRestoreApply(item, version, contrast)
+    setStep(null)
+    setStatus(null)
+    onDone?.()
+  }), [attempt, item, onRestoreApply, onDone])
+
+  const tooLarge = Math.max(item?.width ?? 0, item?.height ?? 0) > SHARPEN_MAX_SIDE
+
+  return {
+    step, job, found, tooLarge, status, running, busy, error,
+    open, choose, useMarks, useProtect, more, back, close, keep,
   }
-  return message || 'The repair didn’t work.'
 }

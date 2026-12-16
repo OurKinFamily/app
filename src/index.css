@@ -51,3 +51,40 @@ body {
 html {
   scrollbar-gutter: stable;
 }
+
+/* A photograph being worked on — ui/ScanningPhoto.jsx. Settings picked by
+   Stephen, 2026-12-15: 4.3s a pass, contrast 1.2, trail 74%, outlines 0.5,
+   glow 0.6, photo at 0.72. --scan is how far down the line has got; it has to
+   be registered, or the browser can't animate it inside a gradient. */
+@property --scan { syntax: "<percentage>"; inherits: true; initial-value: -12%; }
+.scanning {
+  position: relative; display: grid; overflow: hidden;
+  animation: scan-down 4.3s cubic-bezier(.45, .05, .55, .95) infinite;
+}
+.scanning > * { grid-area: 1 / 1; display: block; position: relative; }
+.scanning-photo { filter: brightness(.72); }
+.scanning-contrast, .scanning-outlines {
+  --trail: linear-gradient(180deg, transparent calc(var(--scan) - 74%), #000 var(--scan), transparent calc(var(--scan) + 8%));
+  -webkit-mask-image: var(--trail); mask-image: var(--trail);
+}
+.scanning-contrast {
+  filter: grayscale(.5) brightness(.84) contrast(1.9);
+  animation: scan-fade 4.3s linear infinite;
+}
+.scanning > .scanning-outlines {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; filter: drop-shadow(0 0 3px #ffb347);
+  animation: scan-fade 4.3s linear infinite;
+}
+.scanning > .scanning-line {
+  position: absolute; inset: 0; opacity: .6;
+  background: linear-gradient(180deg, transparent calc(var(--scan) - .5%), #ffe9c4 var(--scan), transparent calc(var(--scan) + .25%));
+}
+@keyframes scan-down { from { --scan: -12%; } to { --scan: 145%; } }
+/* The long trail is still on the photo when a pass ends: ease it out, so the
+   next pass doesn't start with a jump. */
+@keyframes scan-fade { 80% { opacity: var(--full, 1); } 100% { opacity: 0; } }
+.scanning-outlines { --full: .5; }
+@media (prefers-reduced-motion: reduce) {
+  .scanning { animation: none; }
+  .scanning-contrast, .scanning-outlines, .scanning-line { display: none; }
+}

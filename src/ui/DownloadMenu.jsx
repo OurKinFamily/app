@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { C } from './tokens'
+import { usePinnedPopup } from './usePinnedPopup'
 
 /**
  * What kind of download — offered only as far as the viewer is allowed.
@@ -9,10 +11,14 @@ import { C } from './tokens'
  *
  * The api checks the same flags; the menu only offers what will work
  * (lib/useDownloadKinds).
- * Escape and a click outside close it, like ConfirmPopover.
+ * Escape and a click outside close it, like ConfirmPopover. Drawn in
+ * document.body so the album hero cannot clip it — see usePinnedPopup.
  */
+const WIDTH = 274  // 260 of content + padding + border, as it always was
+
 export function DownloadMenu({ kinds, onPick, onClose, align = 'right' }) {
   const ref = useRef(null)
+  const { anchor, at } = usePinnedPopup(align, WIDTH)
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
     const onDown = e => { if (ref.current && !ref.current.contains(e.target)) onClose() }
@@ -25,9 +31,13 @@ export function DownloadMenu({ kinds, onPick, onClose, align = 'right' }) {
   }, [onClose])
 
   return (
+    <>
+    {anchor}
+    {at && createPortal(
     <div ref={ref} role="menu" aria-label="Download" style={{
-      position: 'absolute', top: '100%', [align]: 0, marginTop: 6, zIndex: 1300,
-      width: 260, padding: 6, borderRadius: 10, background: C.bg, color: C.text,
+      // Above modals (1400) now it lives in document.body.
+      position: 'fixed', top: at.top, left: at.left, marginTop: 6, zIndex: 1500,
+      width: WIDTH, padding: 6, boxSizing: 'border-box', borderRadius: 10, background: C.bg, color: C.text,
       boxShadow: '0 4px 18px rgba(0,0,0,.22)', border: `1px solid ${C.border}`,
     }}>
       {kinds.map(k => (
@@ -52,6 +62,9 @@ export function DownloadMenu({ kinds, onPick, onClose, align = 'right' }) {
           <div style={{ fontSize: 12, color: C.muted, marginTop: 1 }}>{k.detail}</div>
         </button>
       ))}
-    </div>
+    </div>,
+    document.body,
+    )}
+    </>
   )
 }
