@@ -10,6 +10,8 @@ import { HiddenBadge, OriginalToggle } from './OriginalToggle'
 import { usePhotoVersions } from '../lib/usePhotoVersions'
 import { VersionSwitch } from './VersionSwitch'
 import { ToneEditor } from './ToneEditor'
+import { RotateEditor } from './RotateEditor'
+import { fitScale } from '../lib/turnPhoto'
 import { useEditFlow } from '../lib/useEditFlow'
 import { applyCrop } from '../lib/applyCrop'
 import { useRestoreFlow } from '../lib/useRestoreFlow'
@@ -36,12 +38,6 @@ import { useOptimisticEdits } from '../lib/useOptimisticEdits'
 // throws away the edges before you have decided anything, and most crops are a
 // trim from one side. Pulling in from full frame is the actual gesture.
 const DEFAULT_BOX = { x1: 0, y1: 0, x2: 1, y2: 1 }
-
-/** How much to shrink a turned photograph so its corners stay in the pane. */
-function fitScale(angle) {
-  const r = (Math.abs(angle) * Math.PI) / 180
-  return 1 / (Math.cos(r) + Math.sin(r))
-}
 
 export function MediaDetail({
   item,
@@ -108,6 +104,7 @@ export function MediaDetail({
   // is the only place that says so.
   const [showOriginal, setShowOriginal] = useState(false)
   const tone = useEditFlow(afterChange(onTone), item)
+  const turn = useEditFlow(afterChange(onRotate), item)
   const originalUrl = detailData?.original_url
   // Once there are repaired or color versions, they take the toggle's place.
   const kept = usePhotoVersions(item, detailData)
@@ -123,9 +120,9 @@ export function MediaDetail({
     onAssignFace, onCreatePerson, onUnassignFace, onDismissFace, onRejectGuess,
     onDescribe, onRedate, onRelocate, onHide,
   })
-  // Not while versions are being chosen: an arrow would change the photograph
-  // underneath, and Escape would close the lot.
-  useLightboxKeys(restore.step ? {} : { onClose, onPrev, onNext, hasPrev, hasNext })
+  // Not while versions are being chosen or the photo is being turned: an arrow
+  // would change the photograph underneath, and Escape would close the lot.
+  useLightboxKeys(restore.step || turn.open_ ? {} : { onClose, onPrev, onNext, hasPrev, hasNext })
 
   useScrollLock()
 
@@ -138,7 +135,7 @@ export function MediaDetail({
   // to know about. Favouriting, albums, dates and descriptions all live in the
   // graph, so they stay.
   const edits = {
-    rotate: may.rotate ? afterChange(onRotate) : undefined,
+    rotate: may.rotate ? onRotate && turn.open : undefined,
     startCrop: may.crop ? () => { setCrop(true); setBox(DEFAULT_BOX); setAngle(0) } : undefined,
     restore: may.repair ? onRestoreApply && restore.open : undefined,
     tone: may.tone ? onTone && tone.open : undefined,
@@ -248,13 +245,15 @@ export function MediaDetail({
 
       <RestoreFlow flow={restore} before={bust(item.url, item.version)} />
 
-      {tone.open_ && (
-        <ToneEditor
-          src={bust(item.url, item.version)}
-          busy={tone.busy}
-          onCancel={tone.close}
-          onApply={tone.apply}
+      {turn.open_ && (
+        <RotateEditor
+          src={bust(item.url, item.version)} size={{ width: item.width, height: item.height }}
+          canTilt={may.crop} busy={turn.busy} onCancel={turn.close} onApply={turn.apply}
         />
+      )}
+
+      {tone.open_ && (
+        <ToneEditor src={bust(item.url, item.version)} busy={tone.busy} onCancel={tone.close} onApply={tone.apply} />
       )}
 
       {crop && cropRect && (

@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { splitTurn, trimRect } from './turnPhoto'
 
 /**
  * Everything the detail view can do to a photograph.
@@ -87,21 +88,37 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
     bringBack ? 'undismiss' : 'dismiss', { face_indexes: [face.face_index] },
   ), [faceCall])
 
-  const rotate = useCallback(async item => {
-    const res = await fetch(
-      `/api/gallery/media/rotate?path=${encodeURIComponent(item.path)}&degrees=90`,
-      { method: 'POST' },
-    )
-    if (!res.ok) return
-    // The endpoint hands back the file's new modification time. Carrying it
-    // into the URL is the whole trick: the address changes, so the browser
-    // fetches rather than serving the copy it already has. Closing the
-    // lightbox — the old workaround — only hid the stale image; reopening
-    // served the same cached bytes.
-    //
-    // Rotating also swaps the dimensions, and the grid packs rows by aspect.
-    const { version, width, height } = await res.json()
-    onVersion(item.path, { version, width, height, aspect: width / height })
+  // A turn is whole quarters, which lose nothing, then any tilt, which goes
+  // through the crop: it redraws the picture, trims the empty corners, and
+  // keeps the original. See lib/turnPhoto.js.
+  const rotate = useCallback(async (item, { angle, width, height }) => {
+    const { quarter, tilt } = splitTurn(angle)
+    const send = async (what, params) => {
+      const q = new URLSearchParams({ path: item.path, ...params })
+      const res = await fetch(`/api/gallery/media/${what}?${q}`, { method: 'POST' })
+      if (!res.ok) throw new Error(`${res.status}`)
+      // The endpoint hands back the file's new modification time. Carrying it
+      // into the URL is the whole trick: the address changes, so the browser
+      // fetches rather than serving the copy it already has. Closing the
+      // lightbox — the old workaround — only hid the stale image; reopening
+      // served the same cached bytes.
+      //
+      // Turning also changes the shape, and the grid packs rows by aspect.
+      const now = await res.json()
+      onVersion(item.path, {
+        version: now.version, width: now.width, height: now.height, aspect: now.width / now.height,
+      })
+      return now
+    }
+    let size = { width, height }
+    if (quarter) size = await send('rotate', { degrees: quarter })
+    if (!tilt) return
+    try {
+      await send('crop', trimRect(size.width, size.height, tilt))
+    } catch (e) {
+      e.turned = quarter   // this much is saved; the panel must not repeat it
+      throw e
+    }
   }, [onVersion])
 
   // Every crop, light change and repair undone at once, from the original

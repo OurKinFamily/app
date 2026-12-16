@@ -198,7 +198,7 @@ describe('useMediaActions', () => {
     // showing the copy it already has. Closing the lightbox only hid the stale
     // image; reopening served the same bytes.
     it.each([
-      ['rotate', s => s.rotate(ITEM)],
+      ['rotate', s => s.rotate(ITEM, { angle: 90 })],
       ['crop', s => s.crop(ITEM, { x: 0, y: 0, w: 100, h: 100 })],
       ['tone', s => s.tone(ITEM, { shadows: 0.1, midtones: 0, highlights: -0.1 })],
       ['restoreApply', s => s.restoreApply(ITEM)],
@@ -215,14 +215,43 @@ describe('useMediaActions', () => {
     it('carries the new shape, not just the token', async () => {
       global.fetch = vi.fn(() => ok({ version: 2, width: 600, height: 800 }))
       const s = setup()
-      await act(async () => { await s.result.current.rotate(ITEM) })
+      await act(async () => { await s.result.current.rotate(ITEM, { angle: 90 }) })
       expect(s.onVersion.mock.lastCall[1].aspect).toBe(600 / 800)
     })
 
     it('turns it a quarter at a time', async () => {
       const s = setup()
-      await act(async () => { await s.result.current.rotate(ITEM) })
+      await act(async () => { await s.result.current.rotate(ITEM, { angle: 90 }) })
       expect(String(global.fetch.mock.calls[0][0])).toContain('degrees=90')
+    })
+
+    it('tilts through the crop, which keeps the original', async () => {
+      const s = setup()
+      await act(async () => { await s.result.current.rotate(ITEM, { angle: -3, width: 1000, height: 800 }) })
+      expect(global.fetch).toHaveBeenCalledTimes(1)
+      expect(lastCall()[0]).toContain('/media/crop?')
+      expect(lastCall()[0]).toContain('angle=-3')
+    })
+
+    // The trim has to be worked out on the shape the quarter turn left.
+    it('turns the quarter first, then tilts what that made', async () => {
+      global.fetch = vi.fn(() => ok({ version: 2, width: 800, height: 1000 }))
+      const s = setup()
+      await act(async () => { await s.result.current.rotate(ITEM, { angle: 95, width: 1000, height: 800 }) })
+      const [first, second] = global.fetch.mock.calls.map(c => new URL(c[0], 'http://x').searchParams)
+      expect(first.get('degrees')).toBe('90')
+      expect(second.get('angle')).toBe('5')
+      expect(Number(second.get('h'))).toBeGreaterThan(Number(second.get('w')))
+    })
+
+    it('says how much was saved when only the tilt fails', async () => {
+      global.fetch = vi.fn()
+        .mockReturnValueOnce(ok(EDITED)).mockReturnValueOnce(refused(500))
+      const s = setup()
+      await act(async () => {
+        await expect(s.result.current.rotate(ITEM, { angle: 95 })).rejects.toMatchObject({ turned: 90 })
+      })
+      expect(s.onVersion).toHaveBeenCalledTimes(1)
     })
 
     it('sends the rectangle and any straightening together', async () => {
@@ -242,7 +271,6 @@ describe('useMediaActions', () => {
     })
 
     it.each([
-      ['rotate', s => s.rotate(ITEM)],
       ['crop', s => s.crop(ITEM, { x: 0, y: 0, w: 1, h: 1 })],
       ['backToOriginal', s => s.backToOriginal(ITEM)],
     ])('leaves the picture alone when %s is refused', async (_, run) => {
@@ -253,6 +281,7 @@ describe('useMediaActions', () => {
     })
 
     it.each([
+      ['rotate', s => s.rotate(ITEM, { angle: 90 })],
       ['tone', s => s.tone(ITEM, { shadows: 0, midtones: 0, highlights: 0 })],
       ['restoreApply', s => s.restoreApply(ITEM)],
       ['showVersion', s => s.showVersion(ITEM, 'color')],
