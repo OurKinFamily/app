@@ -48,8 +48,8 @@ export function DetailToolbar({
               <BookPlus size={17} />
             </Action>
           )}
-          {onRotate && (
-            <Action label="Rotate" onClick={() => onRotate(item)}>
+          {onRotate && !item.is_video && (
+            <Action label="Rotate" onClick={onRotate}>
               <RotateCw size={17} />
             </Action>
           )}
