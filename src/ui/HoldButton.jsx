@@ -12,7 +12,9 @@ import { pill } from './restoreSheet'
 export function HoldButton({ children, held, onHold, disabled = false }) {
   useEffect(() => {
     if (disabled) return undefined
-    const isKey = e => e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey
+    // Not while typing: what belongs in a hole may well have an h in it.
+    const typing = e => e.target.matches?.('input:not([type=range]), textarea')
+    const isKey = e => !typing(e) && e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey
     const down = e => { if (isKey(e) && !e.repeat) onHold(true) }
     const up = e => { if (e.key.toLowerCase() === 'h') onHold(false) }
     // Switching windows mid-hold means the release is never heard.

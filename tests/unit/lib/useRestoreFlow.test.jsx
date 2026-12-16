@@ -115,6 +115,79 @@ describe('useRestoreFlow', () => {
     })
   })
 
+  describe('filling a missing piece', () => {
+    const FILLED = { state: 'done', versions: [{ name: 'filled1', url: '/1' }] }
+    const HOLE = { steps: ['fill'], text: 'his shoulder', marks: 'data:hole' }
+
+    it('finds the faces, then asks for the hole', async () => {
+      const s = setup()
+      await s.run('openFill')
+      expect(findMarks).toHaveBeenCalledWith(ITEM, { damage: false, faces: true, tight: true })
+      expect(s.now().step).toBe('hole')
+      expect(s.now().remark).toBeUndefined()
+      await s.run('useHole', 'data:hole', 'his shoulder')
+      expect(startRestore).toHaveBeenCalledWith(ITEM, HOLE)
+      expect(s.now().step).toBe('results')
+    })
+
+    it('says why when the faces can’t be found', async () => {
+      findMarks.mockRejectedValue(new Error('not installed'))
+      const s = setup()
+      await s.run('openFill')
+      expect(s.now().step).toBe('finding')
+      expect(s.now().error).toBe('not installed')
+    })
+
+    it('picks up versions from before a reload, and can make more of them', async () => {
+      restoreStatus.mockResolvedValue(FILLED)
+      const s = setup()
+      await s.run('open')      // even from the other button
+      expect(s.now().filling).toBe(true)
+      expect(s.now().remark).toBeUndefined()
+      await s.run('more')
+      expect(startRestore).toHaveBeenCalledWith(ITEM, { steps: ['fill'], more: true })
+    })
+
+    it('doesn’t look for faces when there are versions to choose from', async () => {
+      restoreStatus.mockResolvedValue(FILLED)
+      const s = setup()
+      await s.run('openFill')
+      expect(s.now().step).toBe('results')
+      expect(findMarks).not.toHaveBeenCalled()
+    })
+
+    it('can change the marks, or leave them and go back to the versions', async () => {
+      startRestore.mockResolvedValue(FILLED)
+      const s = setup()
+      await s.run('openFill')
+      await s.run('useHole', 'data:hole', 'his shoulder')
+      await s.run('remark')
+      expect(s.now().step).toBe('hole')
+      expect(s.now().job).toEqual(HOLE)
+      await s.run('leaveHole')
+      expect(s.now().step).toBe('results')
+      expect(discardVersions).not.toHaveBeenCalled()
+    })
+
+    it('keeps the versions on screen when the marks can’t be changed', async () => {
+      startRestore.mockResolvedValue(FILLED)
+      const s = setup()
+      await s.run('openFill')
+      await s.run('useHole', 'data:hole', 'his shoulder')
+      findMarks.mockRejectedValue(new Error('busy'))
+      await s.run('remark')
+      expect(s.now().step).toBe('results')
+      expect(s.now().error).toBe('busy')
+    })
+
+    it('closes when there is nothing to go back to', async () => {
+      const s = setup()
+      await s.run('openFill')
+      await s.run('leaveHole')
+      expect(s.now().step).toBeNull()
+    })
+  })
+
   describe('while it works', () => {
     it('keeps asking until it is finished', async () => {
       const s = setup()

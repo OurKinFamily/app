@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 
-const LABELS = { original: 'Original', repaired: 'Repaired', sharpened: 'Sharpened', color: 'Color', edited: 'Edited' }
+const LABELS = { original: 'Original', filled: 'Filled', repaired: 'Repaired', sharpened: 'Sharpened', color: 'Color', edited: 'Edited' }
 
 /**
  * Original, repaired, sharpened or color: look at any of them, and choose which one is

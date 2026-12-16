@@ -17,9 +17,10 @@ async function call(address, options) {
   return res.status === 204 ? null : res.json()
 }
 
-// {damage_url, faces_url}: what was found, as see-through pictures
-export const findMarks = (item, { damage, faces }) =>
-  call(`${url(item, '/detect')}&damage=${damage}&faces=${faces}`, { method: 'POST' })
+// {damage_url, faces_url}: what was found, as see-through pictures. tight: the
+// faces without a margin, for filling a hole right beside one.
+export const findMarks = (item, { damage, faces, tight = false }) =>
+  call(`${url(item, '/detect')}&damage=${damage}&faces=${faces}${tight ? '&tight=true' : ''}`, { method: 'POST' })
 export const restoreStatus = item => call(url(item))
 export const discardVersions = item => call(url(item), { method: 'DELETE' })
 export const startRestore = (item, job) => call(url(item), {

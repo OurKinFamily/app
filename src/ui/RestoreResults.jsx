@@ -4,7 +4,8 @@ import { HoldButton } from './HoldButton'
 import { ScanningPhoto } from './ScanningPhoto'
 import { complaint, note, pill, row, sheet } from './restoreSheet'
 
-const label = name => ({ repaired: 'Repaired', sharpened: 'Sharpened' }[name] ?? `Color ${name.replace('color', '')}`)
+const label = name => ({ repaired: 'Repaired', sharpened: 'Sharpened' }[name]
+  ?? name.replace('color', 'Color ').replace('filled', 'Version '))
 
 /** Keeping a version also keeps the ones it was made from. */
 function keeps(name, versions) {
@@ -22,7 +23,7 @@ function keeps(name, versions) {
  * and skin tones are too small to judge in a tile, and flicking between two
  * pictures in the same place is how you tell what changed.
  */
-export function RestoreResults({ before, status, color, running, busy, error, onKeep, onMore, onNone }) {
+export function RestoreResults({ before, status, more, running, busy, error, onKeep, onMore, onRemark, onNone }) {
   const [picked, setPicked] = useState(null)
   const [comparing, setComparing] = useState(false)
   const [contrast, setContrast] = useState(50)
@@ -44,6 +45,7 @@ export function RestoreResults({ before, status, color, running, busy, error, on
       <p style={note} role="status">
         {running ? `${status.stage}… ` : ''}
         {showBefore ? 'The photo as it is now' : label(large.name)} — {keeps(large.name, versions)}
+        {large.name.startsWith('filled') && !showBefore ? ' The filled part is the AI’s guess.' : ''}
         {large.name === 'sharpened' && !showBefore ? ' Some detail is the AI’s guess, but it didn’t redraw the faces.' : ''}
       </p>
 
@@ -88,9 +90,12 @@ export function RestoreResults({ before, status, color, running, busy, error, on
         <button type="button" onClick={onNone} disabled={busy} style={pill({ disabled: busy })}>
           <X size={15} /> {running ? 'Stop, keep none' : 'Keep none'}
         </button>
-        {color && !running && versions.length > 0 && (
+        {onRemark && !running && (
+          <button type="button" onClick={onRemark} disabled={busy} style={pill({ disabled: busy })}>Change the marks</button>
+        )}
+        {more && !running && versions.length > 0 && (
           <button type="button" onClick={onMore} disabled={busy} style={pill({ disabled: busy })}>
-            Make 3 more in color
+            {more}
           </button>
         )}
         <button type="button" onClick={() => onKeep(large.name, adjustable ? contrast : 50)} disabled={busy || !isVersion}

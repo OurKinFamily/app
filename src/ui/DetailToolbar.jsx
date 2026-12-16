@@ -2,7 +2,7 @@ import { useCan } from '../contexts/MeContext'
 import { useState } from 'react'
 import { DownloadMenu } from './DownloadMenu'
 import { useDownloadKinds } from '../lib/useDownloadKinds'
-import { BookPlus, Crop as CropIcon, Download, Heart, Info, RotateCw, SlidersHorizontal, Sparkles, Trash2, X, Eye, EyeOff } from 'lucide-react'
+import { BookPlus, Crop as CropIcon, Download, Heart, Info, Paintbrush, RotateCw, SlidersHorizontal, Sparkles, Trash2, X, Eye, EyeOff } from 'lucide-react'
 import { Action } from './DetailControls'
 import { ConfirmPopover } from './ConfirmPopover'
 
@@ -18,7 +18,7 @@ import { ConfirmPopover } from './ConfirmPopover'
  */
 export function DetailToolbar({
   item, wide, favourited, showInfo, confirmDelete,
-  onClose, onToggleFavourite, onAddToAlbum, onRotate, onStartCrop, onCrop, onRestore, onTone,
+  onClose, onToggleFavourite, onAddToAlbum, onRotate, onStartCrop, onCrop, onRestore, onFill, onTone,
   repair, hidden, onHide,
   onDownload, onDelete, onConfirmDelete, onToggleInfo,
 }) {
@@ -73,6 +73,12 @@ export function DetailToolbar({
             <Action label="Repair, sharpen or colorize" onClick={onRestore}
                     disabled={repair && !repair.ok ? repair.reason : undefined}>
               <Sparkles size={17} />
+            </Action>
+          )}
+          {onFill && !item.is_video && (
+            <Action label="Fill a missing piece" onClick={onFill}
+                    disabled={repair && !repair.ok ? repair.reason : undefined}>
+              <Paintbrush size={17} />
             </Action>
           )}
           {onHide && (
