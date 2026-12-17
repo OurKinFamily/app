@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Images } from 'lucide-react'
+import { NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { ArrowLeft, Images, Menu } from 'lucide-react'
 import { PersonHero } from '../ui/PersonHero'
 import { LoadingDots } from '../ui/LoadingDots'
 import { AvatarPicker } from '../components/AvatarPicker'
@@ -8,10 +8,12 @@ import { getPerson, getPhotos, getRelatives } from '../lib/api'
 import { useMe } from '../contexts/MeContext'
 import { usePersonPermissions } from '../lib/usePersonPermissions'
 import { can } from '../lib/can'
+import { personSections } from '../layouts/personNav'
 import { C } from '../ui/tokens'
 
 /**
- * One person: the shell the tabs hang from.
+ * One person: the shell their pages hang from. The sidebar lists them
+ * (layouts/SideNav); the code calls them tabs, which they once were.
  *
  * It hands its tabs exactly the outlet context v1's page did — person,
  * setPerson, relatives, reloadRelatives, editing, setEditing — which is what
@@ -23,18 +25,6 @@ import { C } from '../ui/tokens'
  * a tab editing a fact calls setPerson, and if that were a dependency the
  * photographs would be refetched and the hero would visibly reshuffle.
  */
-
-const TABS = [
-  { to: 'overview', label: 'Overview' },
-  { to: 'biography', label: 'Biography' },
-  { to: 'circles', label: 'Circles' },
-  { to: 'timeline', label: 'Timeline' },
-  { to: 'ancestry', label: 'Ancestry' },
-  { to: 'scrapbook', label: 'Scrapbook', flag: 'CAN_VIEW_COLLECTIONS' },
-  { to: 'travel', label: 'Travel', flag: 'CAN_VIEW_MAP', also: 'CAN_VIEW_TRAVEL' },   // a map, of a person
-  // Someone else's hearts need CAN_VIEW_OTHERS_FAVORITES; your own don't.
-  { to: 'favorites', label: 'Favorites', flag: 'CAN_VIEW_OTHERS_FAVORITES', ownNeedsNoFlag: true },
-]
 
 const IMAGE = /\.(jpe?g|png|heic|heif|webp)$/i
 
@@ -55,8 +45,8 @@ function PersonPageFor() {
   const may = usePersonPermissions()
   const { me } = useMe()
   const own = !!me?.person?.id && me.person.id === id
-  const tabs = TABS.filter(t => !t.flag || (t.ownNeedsNoFlag && own)
-    || (can(me, t.flag) && (!t.also || can(me, t.also))))
+  const { pathname } = useLocation()
+  const { navShown, openNav, setNamed } = useOutletContext() ?? {}
   const [person, setPerson] = useState(null)
   const [relatives, setRelatives] = useState(null)
   const [photoSet, setPhotoSet] = useState({ forId: null, paths: [] })
@@ -77,6 +67,10 @@ function PersonPageFor() {
       .catch(() => {})
     return () => { alive = false }
   }, [id, navigate])
+
+  // The sidebar heads its list with the name, and follows an edit to it.
+  const name = person?.name
+  useEffect(() => { if (name) setNamed?.({ id, name }) }, [id, name, setNamed])
 
   // The hero mosaic. Fetched once per person — never on a tab change, and
   // never when a tab saves an edit.
@@ -118,29 +112,14 @@ function PersonPageFor() {
         onPickAvatar={() => setAvatarPicker(true)}
       />
 
-      <nav
-        className="hide-scrollbar"
-        style={{
-          display: 'flex', gap: 2, marginBottom: 18,
-          borderBottom: `1px solid ${C.border}`, overflowX: 'auto',
-        }}
-      >
-        {tabs.map(t => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            style={({ isActive }) => ({
-              padding: '8px 14px', fontSize: 13.5, textDecoration: 'none',
-              whiteSpace: 'nowrap',
-              color: isActive ? C.activeText : C.muted,
-              borderBottom: `2px solid ${isActive ? C.activeText : 'transparent'}`,
-              marginBottom: -1,
-            })}
-          >
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
+      {/* Their pages are in the sidebar. When it is folded away, or a drawer on
+          a phone, this says which one is open and brings the rest out. */}
+      {openNav && !navShown && (
+        <button type="button" onClick={openNav} style={sectionButton}>
+          <Menu size={16} />
+          {personSections(id, me).find(s => pathname.startsWith(s.to))?.label || 'Pages'}
+        </button>
+      )}
 
       <Outlet context={{ person, setPerson, relatives, reloadRelatives, editing, setEditing }} />
 
@@ -159,4 +138,10 @@ const backButton = {
   display: 'inline-flex', alignItems: 'center', gap: 6,
   border: 0, background: 'transparent', color: C.muted,
   fontSize: 13, cursor: 'pointer', padding: '4px 0', margin: '4px 0 8px',
+}
+
+const sectionButton = {
+  display: 'inline-flex', alignItems: 'center', gap: 8, height: 36, padding: '0 16px',
+  marginBottom: 18, borderRadius: 18, border: `1px solid ${C.border}`,
+  background: 'transparent', color: C.text, fontSize: 14, cursor: 'pointer',
 }
