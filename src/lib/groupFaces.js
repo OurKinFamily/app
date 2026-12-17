@@ -24,6 +24,9 @@
  * Keeps every face index so hovering still lights up the right boxes and
  * removing somebody removes all of them, not just the first frame they
  * happened to appear in.
+ *
+ * `whole` marks a tag on the photo itself, tied to no face. Somebody can have
+ * both; then the row takes its crop and box from the face.
  */
 export function groupPeopleRows(people) {
   const rows = []
@@ -35,11 +38,20 @@ export function groupPeopleRows(people) {
     const seen = at.get(key)
     if (seen == null) {
       at.set(key, rows.length)
-      rows.push({ ...p, face_indexes: [p.face_index].filter(i => i != null), tagged_by_all: [p.tagged_by ?? null] })
-    } else if (p.face_index != null) {
-      rows[seen].face_indexes.push(p.face_index)
-      rows[seen].tagged_by_all.push(p.tagged_by ?? null)
+      rows.push({
+        ...p, whole: p.face_index == null,
+        face_indexes: [p.face_index].filter(i => i != null), tagged_by_all: [p.tagged_by ?? null],
+      })
+      continue
     }
+    const row = rows[seen]
+    row.tagged_by_all.push(p.tagged_by ?? null)
+    if (p.face_index == null) {
+      row.whole = true
+      continue
+    }
+    if (!row.face_indexes.length) Object.assign(row, { face_index: p.face_index, bbox: p.bbox, crop_url: p.crop_url })
+    row.face_indexes.push(p.face_index)
   }
   return rows
 }

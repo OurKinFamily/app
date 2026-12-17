@@ -72,7 +72,7 @@ export function useMediaActions({ openPath, close, onVersion, onRemoved, advance
   }, [assignFace])
 
   const unassignFace = useCallback(person => faceCall('untag', {
-    face_index: person.face_index, person_id: person.id,
+    face_index: person.face_index ?? null, person_id: person.id,   // null: the whole photo
   }), [faceCall])
 
   // "No, that isn't her." Recorded against the person rather than the face:

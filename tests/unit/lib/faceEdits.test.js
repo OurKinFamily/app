@@ -72,6 +72,19 @@ describe('faceEdits', () => {
       const d = setupDetail()
       expect(untagFace(d, 0, 'p9')).toBe(d)
     })
+    it('takes somebody off the whole photo, leaving their face tag and no loose face', () => {
+      const whole = { id: 'p1', name: 'Henry Young', face_index: null }
+      const before = setupDetail()
+      const d = untagFace({ ...before, people: [...before.people, whole] }, null, 'p1')
+      expect(d.people).toEqual(before.people)
+      expect(d.unidentified).toEqual(before.unidentified)
+    })
+    it('changes nothing when nobody is on the whole photo', () => {
+      const d = setupDetail()
+      expect(untagFace(d, null, 'p1')).toBe(d)
+      const bare = {}
+      expect(untagFace(bare, null, 'p1')).toBe(bare)
+    })
     it('changes nothing once the refetch has it untagged', () => {
       const d = setupDetail({ people: [] })
       expect(untagFace(d, 0, 'p1')).toBe(d)
