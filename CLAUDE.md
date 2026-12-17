@@ -89,7 +89,8 @@ so old bookmarks still land (`src/App.jsx`, `MOVED` and `Moved`).
   read-only). It only works against the local dev api.
 
 Main routes (`src/App.jsx`): gallery `/` (`/photo/*` lightbox), `/people/:id`
-(overview, biography, circles, timeline, ancestry, scrapbook, travel,
+(their pages are listed in the sidebar, `layouts/SideNav.jsx`: overview —
+labelled Gallery — biography, circles, timeline, ancestry, scrapbook, travel,
 favorites), `/biographies`, `/scrapbook`, `/family`, `/albums[/:id]`,
 `/together/:id`, `/favorites`, `/places`, `/upload`, `/faces/*`, `/circles`,
 `/suggestions`, `/admin/{overview,analytics,health,mosaic,jobs,trash,hidden,users,roles}`,

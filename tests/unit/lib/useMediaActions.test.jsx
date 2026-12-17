@@ -129,6 +129,12 @@ describe('useMediaActions', () => {
       expect(bodyOf()).toEqual({ photo_path: 'archive/2026/a b.jpg', face_index: 3, person_id: 'p1' })
     })
 
+    it('takes somebody off the whole photo when no face is theirs', async () => {
+      const s = setup()
+      await act(async () => { await s.result.current.unassignFace({ id: 'p1' }) })
+      expect(bodyOf()).toEqual({ photo_path: 'archive/2026/a b.jpg', face_index: null, person_id: 'p1' })
+    })
+
     it('says so when a name cannot be taken off', async () => {
       global.fetch = vi.fn(() => refused(404))
       const s = setup()

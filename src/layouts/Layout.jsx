@@ -1,11 +1,14 @@
-import { useNavOpen } from './useNavOpen'
-import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate, Outlet, useLocation, useMatch } from 'react-router-dom'
 import { LogOut, Menu, Upload } from 'lucide-react'
 import { C } from '../ui/tokens'
 import { useMe } from '../contexts/MeContext'
 import { mediaUrl } from '../lib/media'
 import { useIsWide } from '../lib/useIsWide'
 import { NAV } from './nav'
+import { personSections } from './personNav'
+import { SideNav } from './SideNav'
+import { useNavOpen } from './useNavOpen'
 import { logout } from '../lib/auth'
 import { flagsFor, visiblePages } from '../lib/pages'
 import { can } from '../lib/can'
@@ -22,39 +25,6 @@ import { HeaderSearch } from '../ui/HeaderSearch'
  * centre of gravity in the header, a pill-shaped active state in the sidebar,
  * hairline dividers instead of boxes, and a lot of white.
  */
-
-function NavItem({ to, label, icon: Icon, end }) {
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      style={({ isActive }) => ({
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-        // Pill sits proud of the rail on the right, flush left — the shape
-        // Google Photos uses to imply the sidebar continues off-screen.
-        padding: '0 16px 0 22px',
-        height: 44,
-        borderRadius: '0 24px 24px 0',
-        marginRight: 12,
-        color: isActive ? C.activeText : C.text,
-        background: isActive ? C.activeBg : 'transparent',
-        fontWeight: isActive ? 500 : 400,
-        fontSize: 14,
-        textDecoration: 'none',
-        whiteSpace: 'nowrap',
-      })}
-    >
-      {({ isActive }) => (
-        <>
-          <Icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
-          <span>{label}</span>
-        </>
-      )}
-    </NavLink>
-  )
-}
 
 export function Layout() {
   const { viewerPersonId, me, isAdmin, canEditMedia, loading } = useMe()
@@ -96,6 +66,15 @@ export function Layout() {
   // the gallery a column so narrow that a date heading wrapped onto four lines.
   const wide = useIsWide()
   const [navOpen, setNavOpen] = useNavOpen(pathname)
+  // On a person's page the sidebar lists that person's pages. The id is in the
+  // address; the name comes from the page, which is what loads the person.
+  const personId = useMatch('/people/:id/*')?.params.id
+  const [named, setNamed] = useState(null)
+  const person = personId && !blocked ? {
+    id: personId,
+    name: named?.id === personId ? named.name : '…',
+    sections: personSections(personId, me),
+  } : null
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg, color: C.text,
@@ -244,26 +223,13 @@ export function Layout() {
             }}
             onClick={() => { if (!wide) setNavOpen(false) }}
           >
-            {visibleNav.map((group, gi) => (
-              <div key={gi} style={{ marginBottom: 8 }}>
-                {group.heading && (
-                  <>
-                    <div style={{ height: 1, background: C.border, margin: '8px 12px 8px 0' }} />
-                    <div style={{ padding: '8px 16px 4px 22px', fontSize: 12,
-                                  color: C.muted, fontWeight: 500 }}>
-                      {group.heading}
-                    </div>
-                  </>
-                )}
-                {group.items.map(it => <NavItem key={it.to} {...it} />)}
-              </div>
-            ))}
+            <SideNav groups={visibleNav} person={person} />
           </nav>
         )}
 
         {/* ── Main ─────────────────────────────────────────────── */}
         <main style={{ flex: 1, minWidth: 0, padding: '8px 24px 64px' }}>
-          {blocked ? <Navigate to="/auth/no-access" replace /> : <Outlet />}
+          {blocked ? <Navigate to="/auth/no-access" replace /> : <Outlet context={{ navShown: wide && navOpen, openNav: () => setNavOpen(true), setNamed }} />}
         </main>
       </div>
     </div>

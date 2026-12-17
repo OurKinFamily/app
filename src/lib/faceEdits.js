@@ -42,6 +42,11 @@ export function tagFace(detail, faceIndex, person) {
 }
 
 export function untagFace(detail, faceIndex, personId) {
+  // A tag on the whole photo: there is no face to put back among the unnamed.
+  if (faceIndex == null) {
+    const people = (detail.people || []).filter(p => p.id !== personId || p.face_index != null)
+    return people.length === (detail.people || []).length ? detail : { ...detail, people }
+  }
   const named = at(detail.people, faceIndex)
   if (!named || named.id !== personId) return detail
   return {

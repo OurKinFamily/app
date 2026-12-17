@@ -1,12 +1,13 @@
 /**
- * Pages that want the whole width: the gallery, favorites, one album, one
- * person. Opening one folds the sidebar away (Layout) — they are walls of
- * photographs, and the rail is 216px of them.
+ * Pages the sidebar reacts to on arrival (useNavOpen). The gallery, favorites
+ * and one album want the whole width, so it folds away: they are walls of
+ * photographs, and the rail is 216px of them. One person's page brings it out,
+ * because it lists that person's pages.
  *
  * Returns a key naming the page, or null for every other page. The key is what
  * Layout watches, not the raw path, so moving around *inside* one of these —
- * opening a photo, switching a person's tabs — doesn't fold the rail again
- * after somebody has opened it on purpose. Only arriving at a new one does.
+ * opening a photo, switching a person's pages — leaves the rail however
+ * somebody last left it. Only arriving at a new one does.
  */
 export function wideLayoutPage(pathname) {
   if (pathname === '/' || pathname.startsWith('/photo/')) return 'gallery'

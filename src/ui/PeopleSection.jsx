@@ -27,6 +27,9 @@ export function PeopleSection({
   // a row of crops each wearing two buttons is a control panel, not a set of
   // faces. Focus counts too, or a keyboard user never sees them.
   const [activeFace, setActiveFace] = useState(null)
+  // The person whose row is pointed at. Not `hovered`, which is a face: somebody
+  // tagged on the whole photo has none, and their × has to show too.
+  const [activeRow, setActiveRow] = useState(null)
   // One row per person, not per face. Video faces come from eight sampled
   // frames, so the same person recurs in one file and the raw list read
   // "Cayce, Cayce" against a single clip.
@@ -41,11 +44,11 @@ export function PeopleSection({
           {rows.map(p => (
             <div
               key={p.id || p.name}
-              onMouseEnter={() => onHover?.(p.face_index)}
-              onMouseLeave={() => onHover?.(null)}
+              onMouseEnter={() => { onHover?.(p.face_index ?? null); setActiveRow(p.id || p.name) }}
+              onMouseLeave={() => { onHover?.(null); setActiveRow(null) }}
               style={{
                 borderRadius: 6, padding: '2px 4px',
-                background: p.face_indexes.includes(hovered) ? C.hover : 'transparent',
+                background: p.face_indexes.includes(hovered) || activeRow === (p.id || p.name) ? C.hover : 'transparent',
               }}
             >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -87,16 +90,20 @@ export function PeopleSection({
             {may.untag?.(p) && onUnassignFace && p.id && (
               <button
                 type="button"
-                onClick={() => p.face_indexes.forEach(
+                onClick={() => [...p.face_indexes, ...(p.whole ? [null] : [])].forEach(
                   fi => onUnassignFace({ ...p, face_index: fi }),
                 )}
+                onFocus={() => setActiveRow(p.id)}
+                onBlur={() => setActiveRow(null)}
                 aria-label={`Not ${p.known_as || p.name}`}
-                title={`Not ${p.known_as || p.name} — put this face back`}
+                title={p.face_indexes.length
+                  ? `Not ${p.known_as || p.name} — put this face back`
+                  : `Take ${p.known_as || p.name} off this photo`}
                 style={{
                   display: 'grid', placeItems: 'center', width: 24, height: 24,
                   flex: '0 0 auto', border: 0, borderRadius: '50%',
                   background: 'transparent', color: C.muted, cursor: 'pointer',
-                  opacity: hovered === p.face_index ? 1 : 0,
+                  opacity: activeRow === p.id || p.face_indexes.includes(hovered) ? 1 : 0,
                   transition: 'opacity 90ms ease',
                 }}
               >

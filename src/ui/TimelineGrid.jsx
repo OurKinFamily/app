@@ -281,13 +281,17 @@ export function TimelineGrid({
   //
   // Checking after each load covers it: a short page keeps asking until it
   // isn't short, or until the archive runs out.
+  //
+  // Not before the width is known, though. A tab opened in the background is
+  // never measured until it is shown, so nothing is drawn, the page stays
+  // short, and this went on to fetch the whole archive: gigabytes per tab.
   useEffect(() => {
-    if (busy || !loaded.length) return
+    if (busy || !loaded.length || !width) return
     const el = bottomRef.current
     if (!el) return
     const near = el.getBoundingClientRect().top < window.innerHeight + 600
     if (near) olderRef.current?.()
-  }, [loaded, busy])
+  }, [loaded, busy, width])
 
   // Which month is at the top, for the scrubber's highlight.
   useEffect(() => {

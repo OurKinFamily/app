@@ -41,6 +41,18 @@ describe('one person across several frames', () => {
       expect(rows[1].face_indexes).toEqual([1])
     })
 
+    it('marks a tag on the whole photo, and shows the face when there is one too', () => {
+      const whole = { id: 'c', name: 'Cayce', face_index: null }
+      const face = { id: 'c', name: 'Cayce', face_index: 3, crop_url: '/c3' }
+      expect(groupPeopleRows([whole])[0]).toMatchObject({ whole: true, face_indexes: [] })
+      for (const people of [[whole, face], [face, whole]]) {
+        expect(groupPeopleRows(people)).toMatchObject([
+          { whole: true, face_index: 3, face_indexes: [3], crop_url: '/c3' },
+        ])
+      }
+      expect(groupPeopleRows([face])[0].whole).toBe(false)
+    })
+
     it('keeps the order they arrived in', () => {
       const rows = groupPeopleRows([
         { id: 'h', name: 'Henry', face_index: 1 },
