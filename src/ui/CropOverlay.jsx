@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { MIN, useCropDrag } from '../lib/useCropDrag'
+import { useEnterKey } from '../lib/useEnterKey'
 import { C } from './tokens'
 
 /**
@@ -46,6 +47,11 @@ export function CropOverlay({
   useCropDrag({ drag, setDrag, box, onChange, onAngle, angle, imageRect, toFraction })
 
   const tooSmall = box.x2 - box.x1 < MIN || box.y2 - box.y1 < MIN
+
+  // Enter is the Crop button, when that could be pressed and nothing is mid-drag.
+  const root = useRef(null)
+  useEnterKey(root, busy || tooSmall || drag ? undefined : onApply)
+
   const style = {
     left: `${box.x1 * 100}%`, top: `${box.y1 * 100}%`,
     width: `${(box.x2 - box.x1) * 100}%`, height: `${(box.y2 - box.y1) * 100}%`,
@@ -53,6 +59,7 @@ export function CropOverlay({
 
   return (
     <div
+      ref={root}
       onPointerDown={e => {
         // Only the backdrop starts a new rectangle; presses inside the box or
         // on a handle stop propagation of their own accord.
@@ -220,7 +227,7 @@ export function CropOverlay({
           type="button"
           onClick={onApply}
           disabled={busy || tooSmall}
-          title={tooSmall ? 'Drag out a larger rectangle first' : 'Crop to the rectangle'}
+          title={tooSmall ? 'Drag out a larger rectangle first' : 'Crop to the rectangle (Enter)'}
           style={bar(true, busy || tooSmall)}
         >
           <Check size={15} /> {busy ? 'Cropping…' : 'Crop'}
